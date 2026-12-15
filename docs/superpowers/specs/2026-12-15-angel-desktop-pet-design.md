@@ -37,7 +37,7 @@ The pet uses these states:
 Additional behavior:
 
 - The pet bounces horizontally at screen edges.
-- A behavior timer randomly selects the next autonomous transition.
+- A behavior timer selects the next autonomous transition through an injectable random source, allowing deterministic tests.
 - Left mouse drag attempts to move the pet.
 - Right mouse click exits the application.
 - Wing animation alternates between wings-up and wings-down frames.
@@ -45,7 +45,7 @@ Additional behavior:
 
 ## Sprite system
 
-Sprites are 16x16 pixel-art strings scaled by a constant factor. They are generated in memory at startup; there are no runtime asset files. Transparent pixels use alpha zero. The sprite builder rejects inconsistent row lengths and unknown palette entries during tests or initialization.
+Sprites are 16x16 pixel-art strings scaled by a constant factor. They are generated in memory at startup; there are no runtime asset files. Transparent pixels use alpha zero. The sprite builder treats inconsistent row lengths and unknown palette entries as invalid static asset definitions; tests must reject those cases before startup.
 
 ## Error handling
 
