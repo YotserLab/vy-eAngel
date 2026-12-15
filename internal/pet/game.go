@@ -7,6 +7,21 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
+type monitorProvider interface {
+	Size() (int, int, bool)
+}
+
+type ebitenMonitor struct{}
+
+func (ebitenMonitor) Size() (int, int, bool) {
+	monitor := ebiten.Monitor()
+	if monitor == nil {
+		return 0, 0, false
+	}
+	width, height := monitor.Size()
+	return width, height, true
+}
+
 type inputProvider interface {
 	IsMouseButtonPressed(button ebiten.MouseButton) bool
 	CursorPosition() (int, int)
@@ -47,6 +62,7 @@ type Game struct {
 	sprites     map[string]*ebiten.Image
 	positioner  WindowPositioner
 	input       inputProvider
+	monitor     monitorProvider
 	dragging    bool
 	dragOffsetX int
 	dragOffsetY int
@@ -69,10 +85,26 @@ func NewGame(screenW, screenH int, rng *rand.Rand) (*Game, error) {
 		sprites:    sprites,
 		positioner: ebitenWindowPositioner{},
 		input:      ebitenInput{},
+		monitor:    ebitenMonitor{},
 	}, nil
 }
 
+func (g *Game) syncScreenSize() {
+	monitor := g.monitor
+	if monitor == nil {
+		monitor = ebitenMonitor{}
+	}
+	width, height, ok := monitor.Size()
+	// PET-R12
+	if !ok {
+		return
+	}
+	g.model.SetScreenSize(width, height)
+}
+
 func (g *Game) Update() error {
+	g.syncScreenSize()
+
 	input := g.input
 	if input == nil {
 		input = ebitenInput{}

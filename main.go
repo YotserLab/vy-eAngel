@@ -12,8 +12,8 @@ import (
 )
 
 func run() error {
-	screenW, screenH := ebiten.Monitor().Size()
-	game, err := pet.NewGame(screenW, screenH, rand.New(rand.NewSource(time.Now().UnixNano())))
+	const fallbackScreenW, fallbackScreenH = 800, 600
+	game, err := pet.NewGame(fallbackScreenW, fallbackScreenH, rand.New(rand.NewSource(time.Now().UnixNano())))
 	if err != nil {
 		return fmt.Errorf("create angel pet: %w", err)
 	}

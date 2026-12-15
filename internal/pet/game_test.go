@@ -81,3 +81,45 @@ func Test_PET_R08RightMouseButtonClosesApplication(t *testing.T) {
 		t.Fatalf("Update error = %v, want ebiten.Termination", err)
 	}
 }
+
+type fakeMonitor struct {
+	width     int
+	height    int
+	available bool
+}
+
+func (m *fakeMonitor) Size() (int, int, bool) {
+	return m.width, m.height, m.available
+}
+
+func Test_PET_R12UnavailableMonitorKeepsFallbackScreenSize(t *testing.T) {
+	m := newTestModel(800, 600)
+	game := &Game{
+		model:      m,
+		input:      &fakeInput{},
+		positioner: &ignoredPositioner{},
+		monitor:    &fakeMonitor{available: false},
+	}
+
+	game.syncScreenSize()
+
+	if m.screenW != 800 || m.screenH != 600 {
+		t.Fatalf("screen size = (%d,%d), want fallback (800,600)", m.screenW, m.screenH)
+	}
+}
+
+func Test_PET_R12AvailableMonitorUpdatesScreenSize(t *testing.T) {
+	m := newTestModel(800, 600)
+	game := &Game{
+		model:      m,
+		input:      &fakeInput{},
+		positioner: &ignoredPositioner{},
+		monitor:    &fakeMonitor{width: 1024, height: 768, available: true},
+	}
+
+	game.syncScreenSize()
+
+	if m.screenW != 1024 || m.screenH != 768 {
+		t.Fatalf("screen size = (%d,%d), want (1024,768)", m.screenW, m.screenH)
+	}
+}

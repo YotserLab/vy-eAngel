@@ -57,6 +57,11 @@ func NewModel(screenW, screenH int, rng RandomSource) *Model {
 	return m
 }
 
+func (m *Model) SetScreenSize(width, height int) {
+	m.screenW = width
+	m.screenH = height
+}
+
 func (m *Model) Update() {
 	m.tick++
 	m.stateTick++
