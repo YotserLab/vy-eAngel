@@ -1,0 +1,23 @@
+# Answers: "yes ID[, ID]" (cite rule ORD-R01, NF01, A01 or D01) | "na: reason" | "?" (pending)
+
+# --- pack base: always (every app)
+base.01: "yes A01"   # Who are the actors/roles and what can each one do?
+base.02: "yes PET-R01, PET-R03, PET-R04"   # What is the main end-to-end flow (happy path)?
+base.03: "yes PET-R03, PET-R04, PET-R05, PET-R07"   # Which entities have a lifecycle and which transitions are forbidden?
+base.04: "yes PET-R10"   # Which data is required, unique or validated (format, limits)?
+base.05: "yes PET-R12, NF03"   # What happens on failures (validation, network, external service) and what does the user see?
+base.06: "na: there are no destructive operations besides closing the app"   # Are there destructive operations? Soft or hard delete, and is there a confirmation?
+base.07: "na: no money, dates, rounding or currency"   # Are there calculations or sensitive values (money, dates, rounding, currency)?
+base.08: "yes PET-R01, PET-R10"   # How does the first access / empty state behave?
+base.09: "yes PET-R11, NF02"   # How is the app configured and deployed (variables, secrets, environments)?
+base.10: "yes PET-R01, PET-R03, PET-R06, PET-R08"   # What is the MVP definition of done (what must work to ship)?
+
+# --- pack security: always (every app)
+security.01: "na: local desktop app without a server or remote input"   # Is every external input validated on the server (type, size, format)?
+security.02: "na: single-user local app without backend authorization"   # Is authorization checked per resource/action in the backend, not just hidden in the UI?
+security.03: "na: the application requires no secrets or keys"   # Are secrets and keys kept out of the code and the repository?
+security.04: "na: no SQL, shell execution or rendered HTML"   # Protection against injection (SQL/command) and XSS in rendered output?
+security.05: "na: no session mechanism, cookies or browser origin model"   # CSRF/CORS/cookies (HttpOnly, Secure, SameSite) defined for the session mechanism used?
+security.06: "na: no network endpoints or sensitive remote operations"   # Rate limit or abuse protection on sensitive endpoints?
+security.07: "na: no sensitive data is processed or logged"   # Is sensitive data masked in logs and error responses?
+security.08: "yes NF02"   # Are dependencies pinned and is there a plan to patch vulnerabilities?

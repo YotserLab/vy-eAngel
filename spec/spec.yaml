@@ -1,0 +1,35 @@
+spec_version: 3
+size: S
+vision: Desktop pet for a Linux user who wants a lightweight original angel companion inspired by eSheep.
+users:
+  user: Person running the pet on a local graphical desktop
+scope:
+  - animated angel desktop pet
+  - autonomous flying falling walking and sleeping behavior
+  - mouse dragging and right-click exit
+  - in-memory pixel-art sprites
+out_of_scope:
+  - walking on real third-party application windows
+  - X11 window enumeration
+  - Wayland layer-shell integration
+  - sound effects
+  - network synchronization
+  - external sprite packs
+  - user accounts or multiplayer
+domains: [pet]
+non_functional:
+  NF01: The application targets the Ebitengine default update cadence of 60 updates per second.
+  NF02: Runtime dependencies are pinned through go.mod and go.sum, and dependency vulnerability scanning is part of completion verification.
+  NF03: Graphics initialization failures are returned with their original cause.
+constraints:
+  team: "1 developer"
+  budget_monthly: "R$ 0"
+  infra_allowed: [local-linux-desktop]
+  infra_forbidden: [network-services, cloud-infrastructure]
+assumptions:
+  A01: Single-user local desktop application with no login.
+  A02: The Wayland compositor may ignore window positioning or always-on-top requests.
+  A03: Version 1 does not interact with windows owned by other applications.
+open_questions: []
+discarded_packs:
+  ui: "web-oriented form and session checklist does not fit this desktop pet"

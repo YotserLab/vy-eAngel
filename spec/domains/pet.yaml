@@ -1,0 +1,57 @@
+domain: pet
+prefix: PET
+summary: Autonomous behavior, rendering and user interaction of the angel desktop pet.
+entities:
+  Pet: [x, y, vx, vy, state, tick]
+states:
+  Pet: "flying -> falling -> walking -> sleeping -> flying; dragging -> falling | walking"
+permissions:
+  user: [launch, drag, release, observe, close]
+rules:
+  PET-R01: In the flying state, horizontal speed magnitude stays between 0.8 and 1.5 pixels per update and vertical oscillation uses amplitude 1.5 pixels with angular step 0.08 radians per update.
+  PET-R02: When the pet reaches a horizontal screen boundary, horizontal velocity reverses and the x coordinate remains inside the screen.
+  PET-R03: In the falling state, vertical velocity increases by 0.35 pixels per update squared until the floor boundary, where the state becomes walking.
+  PET-R04: In the walking state, horizontal speed magnitude is 0.8 pixels per update and the state lasts 180 to 420 updates before transitioning to flying or sleeping through an injected random source.
+  PET-R05: In the sleeping state, the pet remains at the floor for 240 to 600 updates before returning to flying.
+  PET-R06: While the left mouse button is dragging the pet, autonomous physics is paused and the pet follows cursor-driven window movement when the compositor allows it.
+  PET-R07: When a drag ends, the pet transitions to falling if above the floor or walking if already at the floor.
+  PET-R08: Pressing the right mouse button closes the application.
+  PET-R09: The rendered sprite faces the horizontal movement direction; negative horizontal velocity mirrors the sprite.
+  PET-R10: Every sprite definition has exactly 16 rows of 16 characters and uses only defined palette colors or transparency.
+  PET-R11: Runtime uses no network access and no external image asset files.
+  PET-R12: If window positioning or always-on-top is unsupported by the compositor, the application continues running and animating the sprite instead of crashing, even when desktop movement is ignored.
+use_cases:
+  PET-UC01:
+    priority: P1
+    story: User launches the app and watches the angel fly autonomously
+    rules: [PET-R01, PET-R02, PET-R09, PET-R10, PET-R11]
+    acceptance:
+      - "Given the app is launched, when updates run, then the angel moves horizontally with animated wings"
+      - "Given the angel reaches a screen edge, when the next update runs, then it reverses direction and stays inside the screen"
+  PET-UC02:
+    priority: P1
+    story: User drags the angel and releases it
+    rules: [PET-R06, PET-R07, PET-R12]
+    acceptance:
+      - "Given the angel is visible, when the user drags with the left mouse button, then autonomous physics pauses"
+      - "Given a drag ends above the floor, when the button is released, then the angel starts falling"
+      - "Given a compositor that ignores window positioning, when the user drags, then the app continues running"
+  PET-UC03:
+    priority: P1
+    story: User observes eSheep-like falling walking and sleeping behavior
+    rules: [PET-R03, PET-R04, PET-R05]
+    acceptance:
+      - "Given the angel is falling, when it reaches the floor, then it starts walking"
+      - "Given the angel walked for its bounded duration, when the behavior timer expires, then it flies or sleeps"
+      - "Given the angel slept for its bounded duration, when the timer expires, then it returns to flying"
+  PET-UC04:
+    priority: P1
+    story: User closes the desktop pet
+    rules: [PET-R08]
+    acceptance:
+      - "Given the angel is visible, when the user presses the right mouse button, then the application exits"
+edge_cases:
+  - "Pet starts exactly at a horizontal boundary -> PET-R02"
+  - "Drag ends while the pet is already at the floor -> PET-R07"
+  - "Compositor rejects floating or positioning requests -> PET-R12"
+  - "Sprite contains unknown palette character -> PET-R10"
