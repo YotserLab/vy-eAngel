@@ -1,0 +1,34 @@
+T01:
+  title: "Set up Go module with pinned Ebitengine dependency"
+  decisions: [D01, D02, D03, D04, D05]
+  files: [go.mod, go.sum]
+T02:
+  title: "Build validated in-memory angel sprites"
+  story: PET-UC01
+  rules: [PET-R10, PET-R11]
+  depends_on: [T01]
+  files: [internal/pet/sprite.go, internal/pet/sprite_test.go]
+T03:
+  title: "Implement deterministic flying movement and edge collision"
+  story: PET-UC01
+  rules: [PET-R01, PET-R02, PET-R09]
+  depends_on: [T02]
+  files: [internal/pet/model.go, internal/pet/model_test.go]
+T04:
+  title: "Implement falling walking and sleeping behavior"
+  story: PET-UC03
+  rules: [PET-R03, PET-R04, PET-R05]
+  depends_on: [T03]
+  files: [internal/pet/model.go, internal/pet/model_test.go]
+T05:
+  title: "Implement drag release close interaction and compositor fallback"
+  story: PET-UC02
+  rules: [PET-R06, PET-R07, PET-R12]
+  depends_on: [T04]
+  files: [internal/pet/model.go, internal/pet/model_test.go, internal/pet/game.go, main.go]
+T06:
+  title: "Implement right-click exit and final Ebiten integration"
+  story: PET-UC04
+  rules: [PET-R08]
+  depends_on: [T05]
+  files: [internal/pet/game.go, main.go]

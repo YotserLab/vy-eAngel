@@ -55,5 +55,36 @@
 - **infra_allowed**: ['local-linux-desktop']
 - **infra_forbidden**: ['network-services', 'cloud-infrastructure']
 
+## Technical plan
+- **language**: Go 1.27 toolchain with module target Go 1.25
+- **graphics**: Ebitengine v2.10.7
+- **tests**: Go standard testing package
+- **build**: go test, go vet and go build
+- `D01` Use Ebitengine v2.10.7 for windowing, rendering and input
+  - because: portable desktop graphics with transparent undecorated windows; latest stable dependency available
+  - rejected: direct X11/xgb or compositor-specific Wayland layer-shell in v1
+  - accepted_loss: window positioning and always-on-top are best-effort on Wayland
+  - revisit_when: real interaction with third-party windows becomes in scope
+- `D02` Keep pet behavior in a pure state machine independent from Ebiten so rules can be tested deterministically and future compositor backends can reuse it.
+- `D03` Generate all sprites in memory from embedded 16x16 pixel-art strings so runtime needs no external image assets or network access.
+- `D04` Treat window positioning, floating and drag movement as best-effort compositor operations rather than hard failure conditions.
+- `D05` Use an injectable random source and explicit tick advancement in the model for deterministic tests.
+
+## Data model
+- **Pet**: x: float64 horizontal window position in pixels, y: float64 vertical window position in pixels, vx: float64 horizontal velocity in pixels per update, vy: float64 vertical velocity in pixels per update squared integration, state: enum flying falling walking sleeping dragging, tick: integer monotonic behavior tick
+
+## Contracts
+- Contract `desktop-window`: transparent screen window -> PET-R01, PET-R02, PET-R06, PET-R08, PET-R09, PET-R12
+- Contract `autonomous-behavior`: state machine behavior -> PET-R03, PET-R04, PET-R05, PET-R07
+- Contract `sprite-rendering`: in-memory pixel art -> PET-R10, PET-R11
+
+## Tasks (dependency order; MVP = P1)
+- [ ] `T01` Set up Go module with pinned Ebitengine dependency (setup, -)
+- [ ] `T02` Build validated in-memory angel sprites (PET-UC01, P1) **MVP** after T01
+- [ ] `T03` Implement deterministic flying movement and edge collision (PET-UC01, P1) **MVP** after T02
+- [ ] `T04` Implement falling walking and sleeping behavior (PET-UC03, P1) **MVP** after T03
+- [ ] `T05` Implement drag release close interaction and compositor fallback (PET-UC02, P1) **MVP** after T04
+- [ ] `T06` Implement right-click exit and final Ebiten integration (PET-UC04, P1) **MVP** after T05
+
 ---
 Gate status: OK
