@@ -25,7 +25,7 @@ data_model:
       - "tick: integer monotonic behavior tick"
 contracts:
   desktop-window: "transparent screen window -> PET-R01, PET-R02, PET-R06, PET-R08, PET-R09, PET-R12"
-  autonomous-behavior: "state machine behavior -> PET-R03, PET-R04, PET-R05, PET-R07"
+  autonomous-behavior: "state machine behavior -> PET-R03, PET-R04, PET-R05, PET-R07, PET-R13, PET-R14"
   sprite-rendering: "in-memory pixel art -> PET-R10, PET-R11"
 external: [window-compositor]
 structure:

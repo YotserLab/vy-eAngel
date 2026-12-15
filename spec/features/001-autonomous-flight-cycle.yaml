@@ -1,0 +1,8 @@
+feature: 001-autonomous-flight-cycle
+status: done
+summary: Add the missing autonomous flight-to-fall cycle and cruising ascent already approved in the design.
+adds: [PET-R13, PET-R14]
+changes: []
+removes: []
+use_cases: [PET-UC03]
+tasks: [T07]

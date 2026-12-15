@@ -20,6 +20,8 @@ rules:
   PET-R10: Every sprite definition has exactly 16 rows of 16 characters and uses only defined palette colors or transparency.
   PET-R11: Runtime uses no network access and no external image asset files.
   PET-R12: If window positioning or always-on-top is unsupported by the compositor, the application continues running and animating the sprite instead of crashing, even when desktop movement is ignored.
+  PET-R13: In the flying state, the pet transitions to falling after 180 to 420 updates through an injected random source.
+  PET-R14: When flying begins below the cruising altitude of 140 pixels above the floor, the flight base rises 2 pixels per update until reaching that altitude.
 use_cases:
   PET-UC01:
     priority: P1
@@ -39,9 +41,11 @@ use_cases:
   PET-UC03:
     priority: P1
     story: User observes eSheep-like falling walking and sleeping behavior
-    rules: [PET-R03, PET-R04, PET-R05]
+    rules: [PET-R03, PET-R04, PET-R05, PET-R13, PET-R14]
     acceptance:
+      - "Given the angel is flying, when the flight timer expires, then it starts falling"
       - "Given the angel is falling, when it reaches the floor, then it starts walking"
+      - "Given the angel starts flying below cruising altitude, when updates run, then it rises until cruising altitude"
       - "Given the angel walked for its bounded duration, when the behavior timer expires, then it flies or sleeps"
       - "Given the angel slept for its bounded duration, when the timer expires, then it returns to flying"
   PET-UC04:

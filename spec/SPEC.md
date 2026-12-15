@@ -23,6 +23,8 @@
 - `PET-R10` Every sprite definition has exactly 16 rows of 16 characters and uses only defined palette colors or transparency.
 - `PET-R11` Runtime uses no network access and no external image asset files.
 - `PET-R12` If window positioning or always-on-top is unsupported by the compositor, the application continues running and animating the sprite instead of crashing, even when desktop movement is ignored.
+- `PET-R13` In the flying state, the pet transitions to falling after 180 to 420 updates through an injected random source.
+- `PET-R14` When flying begins below the cruising altitude of 140 pixels above the floor, the flight base rises 2 pixels per update until reaching that altitude.
 
 **Stories:**
 - `PET-UC01` [P1] User launches the app and watches the angel fly autonomously (PET-R01, PET-R02, PET-R09, PET-R10, PET-R11)
@@ -32,8 +34,10 @@
   - Given the angel is visible, when the user drags with the left mouse button, then autonomous physics pauses
   - Given a drag ends above the floor, when the button is released, then the angel starts falling
   - Given a compositor that ignores window positioning, when the user drags, then the app continues running
-- `PET-UC03` [P1] User observes eSheep-like falling walking and sleeping behavior (PET-R03, PET-R04, PET-R05)
+- `PET-UC03` [P1] User observes eSheep-like falling walking and sleeping behavior (PET-R03, PET-R04, PET-R05, PET-R13, PET-R14)
+  - Given the angel is flying, when the flight timer expires, then it starts falling
   - Given the angel is falling, when it reaches the floor, then it starts walking
+  - Given the angel starts flying below cruising altitude, when updates run, then it rises until cruising altitude
   - Given the angel walked for its bounded duration, when the behavior timer expires, then it flies or sleeps
   - Given the angel slept for its bounded duration, when the timer expires, then it returns to flying
 - `PET-UC04` [P1] User closes the desktop pet (PET-R08)
@@ -75,16 +79,20 @@
 
 ## Contracts
 - Contract `desktop-window`: transparent screen window -> PET-R01, PET-R02, PET-R06, PET-R08, PET-R09, PET-R12
-- Contract `autonomous-behavior`: state machine behavior -> PET-R03, PET-R04, PET-R05, PET-R07
+- Contract `autonomous-behavior`: state machine behavior -> PET-R03, PET-R04, PET-R05, PET-R07, PET-R13, PET-R14
 - Contract `sprite-rendering`: in-memory pixel art -> PET-R10, PET-R11
 
 ## Tasks (dependency order; MVP = P1)
-- [ ] `T01` Set up Go module with pinned Ebitengine dependency (setup, -)
-- [ ] `T02` Build validated in-memory angel sprites (PET-UC01, P1) **MVP** after T01
-- [ ] `T03` Implement deterministic flying movement and edge collision (PET-UC01, P1) **MVP** after T02
-- [ ] `T04` Implement falling walking and sleeping behavior (PET-UC03, P1) **MVP** after T03
-- [ ] `T05` Implement drag release close interaction and compositor fallback (PET-UC02, P1) **MVP** after T04
-- [ ] `T06` Implement right-click exit and final Ebiten integration (PET-UC04, P1) **MVP** after T05
+- [x] `T01` Set up Go module with pinned Ebitengine dependency (setup, -)
+- [x] `T02` Build validated in-memory angel sprites (PET-UC01, P1) **MVP** after T01
+- [x] `T03` Implement deterministic flying movement and edge collision (PET-UC01, P1) **MVP** after T02
+- [x] `T04` Implement falling walking and sleeping behavior (PET-UC03, P1) **MVP** after T03
+- [x] `T05` Implement drag release close interaction and compositor fallback (PET-UC02, P1) **MVP** after T04
+- [x] `T06` Implement right-click exit and final Ebiten integration (PET-UC04, P1) **MVP** after T05
+- [x] `T07` Implement autonomous flight falling cycle and cruising ascent (PET-UC03, P1) **MVP** after T06
+
+## Changelog (features)
+- `001-autonomous-flight-cycle` [done] Add the missing autonomous flight-to-fall cycle and cruising ascent already approved in the design. (adds: PET-R13, PET-R14)
 
 ---
 Gate status: OK

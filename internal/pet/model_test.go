@@ -1,0 +1,382 @@
+package pet
+
+import (
+	"math"
+	"math/rand"
+	"testing"
+)
+
+func newTestModel(screenW, screenH int) *Model {
+	return NewModel(screenW, screenH, rand.New(rand.NewSource(1)))
+}
+
+func almostEqual(got, want float64) bool {
+	return math.Abs(got-want) < 0.000001
+}
+
+func Test_PET_R01FlyingMovementUsesSpeedRangeAndSinusoidalOscillation(t *testing.T) {
+	m := newTestModel(800, 600)
+	m.flightBaseY = 100
+	m.y = 100
+	startX := m.x
+
+	m.Update()
+
+	if got := m.x - startX; got < 0.8 || got > 1.5 {
+		t.Fatalf("horizontal movement = %v, want magnitude between 0.8 and 1.5", got)
+	}
+	wantY := 100 + math.Sin(0.08)*1.5
+	if !almostEqual(m.y, wantY) {
+		t.Fatalf("y = %v, want sinusoidal y %v", m.y, wantY)
+	}
+}
+
+func Test_PET_R01FlyingWingAnimationAlternatesEveryTwelveTicks(t *testing.T) {
+	m := newTestModel(800, 600)
+
+	if got := m.SpriteKey(); got != "wings_up" {
+		t.Fatalf("initial sprite = %q, want wings_up", got)
+	}
+	for i := 0; i < 12; i++ {
+		m.Update()
+	}
+	if got := m.SpriteKey(); got != "wings_down" {
+		t.Fatalf("sprite after 12 ticks = %q, want wings_down", got)
+	}
+	for i := 0; i < 12; i++ {
+		m.Update()
+	}
+	if got := m.SpriteKey(); got != "wings_up" {
+		t.Fatalf("sprite after 24 ticks = %q, want wings_up", got)
+	}
+}
+
+func Test_PET_R02HorizontalBoundaryReversesVelocityAndClampsInsideScreen(t *testing.T) {
+	tests := []struct {
+		name    string
+		x       float64
+		vx      float64
+		wantX   float64
+		wantVX  float64
+		screenW int
+	}{
+		{name: "right edge", x: 800 - WindowWidth - 0.5, vx: 1.2, wantX: 800 - WindowWidth, wantVX: -1.2, screenW: 800},
+		{name: "left edge", x: 0.5, vx: -1.2, wantX: 0, wantVX: 1.2, screenW: 800},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m := newTestModel(tt.screenW, 600)
+			m.x = tt.x
+			m.vx = tt.vx
+
+			m.Update()
+
+			if !almostEqual(m.x, tt.wantX) {
+				t.Fatalf("x = %v, want %v", m.x, tt.wantX)
+			}
+			if !almostEqual(m.vx, tt.wantVX) {
+				t.Fatalf("vx = %v, want %v", m.vx, tt.wantVX)
+			}
+			if m.x < 0 || m.x > float64(tt.screenW-WindowWidth) {
+				t.Fatalf("x = %v outside screen bounds", m.x)
+			}
+		})
+	}
+}
+
+func Test_PET_R09NegativeHorizontalVelocityMirrorsSprite(t *testing.T) {
+	m := newTestModel(800, 600)
+	m.vx = -1.2
+	if !m.MirrorSprite() {
+		t.Fatal("negative horizontal velocity should mirror sprite")
+	}
+	m.vx = 1.2
+	if m.MirrorSprite() {
+		t.Fatal("positive horizontal velocity should not mirror sprite")
+	}
+}
+
+type scriptedRandom struct {
+	values []int
+	index  int
+}
+
+func (r *scriptedRandom) Intn(n int) int {
+	v := r.values[r.index%len(r.values)]
+	r.index++
+	if v < 0 {
+		v = -v
+	}
+	return v % n
+}
+
+func Test_PET_R03FallingIncreasesVerticalVelocityByGravity(t *testing.T) {
+	m := newTestModel(800, 600)
+	m.state = StateFalling
+	m.y = 100
+	m.vy = 0
+
+	m.Update()
+
+	if !almostEqual(m.vy, 0.35) {
+		t.Fatalf("vy = %v, want 0.35", m.vy)
+	}
+	if !almostEqual(m.y, 100.35) {
+		t.Fatalf("y = %v, want 100.35", m.y)
+	}
+}
+
+func Test_PET_R03FallingAtFloorStartsWalking(t *testing.T) {
+	rng := &scriptedRandom{values: []int{0}}
+	m := NewModel(800, 600, rng)
+	m.state = StateFalling
+	m.x = 100
+	m.y = float64(600-WindowHeight) - 0.2
+	m.vy = 0
+	m.vx = 1.2
+
+	m.Update()
+
+	floorY := float64(600 - WindowHeight)
+	if !almostEqual(m.y, floorY) {
+		t.Fatalf("y = %v, want floor %v", m.y, floorY)
+	}
+	if m.state != StateWalking {
+		t.Fatalf("state = %q, want walking", m.state)
+	}
+	if !almostEqual(math.Abs(m.vx), 0.8) {
+		t.Fatalf("walking speed magnitude = %v, want 0.8", math.Abs(m.vx))
+	}
+	if !almostEqual(m.vy, 0) {
+		t.Fatalf("vy = %v, want 0 at floor", m.vy)
+	}
+}
+
+func Test_PET_R04WalkingDurationStaysWithinBounds(t *testing.T) {
+	tests := []struct {
+		name         string
+		randomOffset int
+		wantDuration int
+	}{
+		{name: "minimum", randomOffset: 0, wantDuration: 180},
+		{name: "maximum", randomOffset: 240, wantDuration: 420},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rng := &scriptedRandom{values: []int{tt.randomOffset}}
+			m := NewModel(800, 600, rng)
+			m.vx = 0.8
+
+			m.enterWalking()
+
+			if m.walkDuration != tt.wantDuration {
+				t.Fatalf("walk duration = %d, want %d", m.walkDuration, tt.wantDuration)
+			}
+		})
+	}
+}
+
+func Test_PET_R04WalkingTransitionsToFlyingOrSleepingThroughInjectedRandom(t *testing.T) {
+	tests := []struct {
+		name      string
+		choice    int
+		wantState State
+	}{
+		{name: "flying", choice: 0, wantState: StateFlying},
+		{name: "sleeping", choice: 1, wantState: StateSleeping},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rng := &scriptedRandom{values: []int{0, 0, tt.choice}}
+			m := NewModel(800, 600, rng)
+			m.x = 100
+			m.y = float64(600 - WindowHeight)
+			m.vx = 0.8
+			m.enterWalking()
+
+			for i := 0; i < 179; i++ {
+				m.Update()
+			}
+			if m.state != StateWalking {
+				t.Fatalf("state before duration end = %q, want walking", m.state)
+			}
+
+			m.Update()
+			if m.state != tt.wantState {
+				t.Fatalf("state after duration = %q, want %q", m.state, tt.wantState)
+			}
+		})
+	}
+}
+
+func Test_PET_R05SleepingDurationStaysWithinBounds(t *testing.T) {
+	tests := []struct {
+		name         string
+		randomOffset int
+		wantDuration int
+	}{
+		{name: "minimum", randomOffset: 0, wantDuration: 240},
+		{name: "maximum", randomOffset: 360, wantDuration: 600},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rng := &scriptedRandom{values: []int{tt.randomOffset}}
+			m := NewModel(800, 600, rng)
+
+			m.enterSleeping()
+
+			if m.sleepDuration != tt.wantDuration {
+				t.Fatalf("sleep duration = %d, want %d", m.sleepDuration, tt.wantDuration)
+			}
+		})
+	}
+}
+
+func Test_PET_R05SleepingReturnsToFlyingAfterDuration(t *testing.T) {
+	rng := &scriptedRandom{values: []int{0}}
+	m := NewModel(800, 600, rng)
+	m.x = 100
+	m.y = float64(600 - WindowHeight)
+	m.enterSleeping()
+	startX := m.x
+
+	for i := 0; i < 239; i++ {
+		m.Update()
+	}
+	if m.state != StateSleeping {
+		t.Fatalf("state before duration end = %q, want sleeping", m.state)
+	}
+	if !almostEqual(m.x, startX) {
+		t.Fatalf("x moved while sleeping: got %v, want %v", m.x, startX)
+	}
+
+	m.Update()
+	if m.state != StateFlying {
+		t.Fatalf("state after duration = %q, want flying", m.state)
+	}
+}
+
+func Test_PET_R06DraggingPausesAutonomousPhysicsAndFollowsDragPosition(t *testing.T) {
+	m := newTestModel(800, 600)
+	startX := m.x
+	startY := m.y
+
+	m.BeginDrag()
+	m.Update()
+
+	if m.state != StateDragging {
+		t.Fatalf("state = %q, want dragging", m.state)
+	}
+	if !almostEqual(m.x, startX) || !almostEqual(m.y, startY) {
+		t.Fatalf("position moved during drag physics: got (%v,%v), want (%v,%v)", m.x, m.y, startX, startY)
+	}
+
+	m.DragTo(120, 130)
+	if !almostEqual(m.x, 120) || !almostEqual(m.y, 130) {
+		t.Fatalf("drag position = (%v,%v), want (120,130)", m.x, m.y)
+	}
+}
+
+func Test_PET_R07DragReleaseAboveFloorStartsFalling(t *testing.T) {
+	m := newTestModel(800, 600)
+	m.BeginDrag()
+	m.DragTo(100, 100)
+
+	m.EndDrag()
+
+	if m.state != StateFalling {
+		t.Fatalf("state = %q, want falling", m.state)
+	}
+	if !almostEqual(m.vy, 0) {
+		t.Fatalf("vy = %v, want 0 at fall start", m.vy)
+	}
+}
+
+func Test_PET_R07DragReleaseAtFloorStartsWalking(t *testing.T) {
+	rng := &scriptedRandom{values: []int{0}}
+	m := NewModel(800, 600, rng)
+	m.BeginDrag()
+	m.DragTo(100, float64(600-WindowHeight))
+
+	m.EndDrag()
+
+	if m.state != StateWalking {
+		t.Fatalf("state = %q, want walking", m.state)
+	}
+}
+
+func Test_PET_R13FlyingDurationStaysWithinBounds(t *testing.T) {
+	tests := []struct {
+		name         string
+		randomOffset int
+		wantDuration int
+	}{
+		{name: "minimum", randomOffset: 0, wantDuration: 180},
+		{name: "maximum", randomOffset: 240, wantDuration: 420},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rng := &scriptedRandom{values: []int{tt.randomOffset}}
+			m := NewModel(800, 600, rng)
+
+			if m.flyDuration != tt.wantDuration {
+				t.Fatalf("fly duration = %d, want %d", m.flyDuration, tt.wantDuration)
+			}
+		})
+	}
+}
+
+func Test_PET_R13FlyingTransitionsToFallingAfterDuration(t *testing.T) {
+	rng := &scriptedRandom{values: []int{0}}
+	m := NewModel(800, 600, rng)
+	m.x = 100
+
+	for i := 0; i < 179; i++ {
+		m.Update()
+	}
+	if m.state != StateFlying {
+		t.Fatalf("state before flight duration end = %q, want flying", m.state)
+	}
+
+	m.Update()
+	if m.state != StateFalling {
+		t.Fatalf("state after flight duration = %q, want falling", m.state)
+	}
+	if !almostEqual(m.vy, 0) {
+		t.Fatalf("vy = %v, want 0 at fall start", m.vy)
+	}
+}
+
+func Test_PET_R14FlyingBelowCruisingAltitudeRisesTwoPixelsPerUpdate(t *testing.T) {
+	rng := &scriptedRandom{values: []int{240}}
+	m := NewModel(800, 600, rng)
+	floorY := float64(600 - WindowHeight)
+	m.flightBaseY = floorY
+	m.y = floorY
+
+	m.Update()
+
+	if !almostEqual(m.flightBaseY, floorY-2) {
+		t.Fatalf("flight base = %v, want %v", m.flightBaseY, floorY-2)
+	}
+}
+
+func Test_PET_R14FlyingAscentStopsAtCruisingAltitude(t *testing.T) {
+	rng := &scriptedRandom{values: []int{240}}
+	m := NewModel(800, 600, rng)
+	floorY := float64(600 - WindowHeight)
+	cruisingY := floorY - 140
+	m.flightBaseY = cruisingY + 1
+	m.y = m.flightBaseY
+
+	m.Update()
+
+	if !almostEqual(m.flightBaseY, cruisingY) {
+		t.Fatalf("flight base = %v, want cruising altitude %v", m.flightBaseY, cruisingY)
+	}
+}
