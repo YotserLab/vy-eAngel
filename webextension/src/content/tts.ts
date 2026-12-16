@@ -79,23 +79,50 @@ function browserUtterance(text: string): UtteranceLike | null {
   return new SpeechSynthesisUtterance(text) as UtteranceLike;
 }
 
+function voiceQualityScore(voice: SpeechSynthesisVoice): number {
+  // BRW-R08b: natural and neural voices (Google, Microsoft, online) are preferred over robotic local system voices.
+  let score = 0;
+  if (/google|microsoft|neural|natural|online/i.test(voice.name)) {
+    score += 2;
+  }
+  if (!voice.localService) {
+    score += 1;
+  }
+  return score;
+}
+
+function bestVoice(candidates: SpeechSynthesisVoice[]): SpeechSynthesisVoice | undefined {
+  return [...candidates].sort((first, second) => voiceQualityScore(second) - voiceQualityScore(first))[0];
+}
+
 // BRW-R08b
 export function selectVoiceForLanguage(voices: SpeechSynthesisVoice[], pageLanguage: string): SpeechSynthesisVoice | null {
   const normalize = (value: string): string => value.toLowerCase().replace('_', '-');
   const page = normalize(pageLanguage || '');
   const fallback = 'pt-br';
-  const exact = (lang: string): SpeechSynthesisVoice | undefined =>
-    voices.find((voice) => normalize(voice.lang) === lang);
-  const prefix = (lang: string): SpeechSynthesisVoice | undefined =>
-    voices.find((voice) => normalize(voice.lang).startsWith(lang.split('-')[0]));
+  const exact = (lang: string): SpeechSynthesisVoice[] =>
+    voices.filter((voice) => normalize(voice.lang) === lang);
+  const prefix = (lang: string): SpeechSynthesisVoice[] =>
+    voices.filter((voice) => normalize(voice.lang).startsWith(lang.split('-')[0]));
 
   if (page && page !== 'und') {
-    const match = exact(page) ?? prefix(page);
+    const match = bestVoice(exact(page)) ?? bestVoice(prefix(page));
     if (match) {
       return match;
     }
   }
-  return exact(fallback) ?? prefix(fallback) ?? null;
+  return bestVoice(exact(fallback)) ?? bestVoice(prefix(fallback)) ?? null;
+}
+
+// BRW-R08b
+export function onVoicesChanged(callback: () => void): () => void {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    return () => {};
+  }
+  const engine = window.speechSynthesis as unknown as EventTarget;
+  const handler = (): void => callback();
+  engine.addEventListener('voiceschanged', handler);
+  return () => engine.removeEventListener('voiceschanged', handler);
 }
 
 export class BrowserTtsController {

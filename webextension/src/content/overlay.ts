@@ -16,7 +16,7 @@ import { CanvasPainter, drawBrowserAlertScene, drawBrowserPet } from './render';
 import { extractPageContent, pageExtractionMessageType, startAutomaticPageExtraction, type PageExtraction } from './extract';
 import { popupNarrationMessageType, popupReadPageMessageType, popupTestAlertMessageType, summaryEmptyMessageType, summaryReadyMessageType, type PopupNarrationMessage, type SummaryReadyMessage } from '../lib/protocol';
 import { NarrationControls } from './narrationUi';
-import { attachNarrationKeyboardShortcuts, createBrowserTtsController, defaultTtsSettings, loadTtsSettings, saveTtsSettings, type BrowserTtsController } from './tts';
+import { attachNarrationKeyboardShortcuts, createBrowserTtsController, defaultTtsSettings, loadTtsSettings, onVoicesChanged, saveTtsSettings, type BrowserTtsController } from './tts';
 
 export interface OverlayHandle {
   host: HTMLDivElement;
@@ -202,6 +202,8 @@ export class BrowserPetOverlayController {
       },
     }, defaultTtsSettings);
     this.narration.setVoices(this.tts.voices);
+    // BRW-R08b: Chrome loads voices asynchronously, so the voice list is refreshed when the browser announces it.
+    onVoicesChanged(() => this.narration.setVoices(this.tts.voices));
     // BRW-R08c
     attachNarrationKeyboardShortcuts({
       togglePlayPause: () => {

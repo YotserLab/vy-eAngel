@@ -46,3 +46,4 @@
 - BRW-R15a ajustada: configurações de IA acessíveis pelo menu/popup da extensão (botão abre a options page), a pedido do usuário.
 - Desvio de implementação: o teste de conexão de IA (T34) exigiu escrever o núcleo do aiClient antes de T35; T35 depois completou validação/retry/fallback sem retrabalho.
 - Pendência conhecida: wiring final do content script (mensagens do popup, idioma do documento no TTS, atalhos) foi feito após o done das tasks correspondentes, nos mesmos arquivos das regras — validate-code e trace passaram após o wiring.
+- Correção pós-validação em navegador real: dropdown de vozes ficava vazio porque o Chrome carrega speechSynthesis.getVoices() de forma assíncrona; adicionado listener voiceschanged e preferência por vozes naturais/neurais (Google/Microsoft) sobre espeak na seleção automática de BRW-R08b. Francisca/Antonio são vozes neurais exclusivas do Microsoft Edge, indisponíveis no Chrome via speechSynthesis.

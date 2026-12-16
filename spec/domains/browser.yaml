@@ -36,7 +36,7 @@ rules:
     summary: Narration uses browser speechSynthesis with complete playback voice language keyboard and panel controls
     parts:
       BRW-R08a: Narration uses browser speechSynthesis with play, pause, resume and stop controls plus configurable voice, rate, pitch and volume.
-      BRW-R08b: Narration voice selection uses the detected page language when a matching browser voice exists and falls back to pt-BR otherwise.
+      BRW-R08b: Narration voice selection uses the detected page language when a matching browser voice exists, prefers natural or neural browser voices over robotic system voices, falls back to pt-BR otherwise and refreshes available voices when the browser loads them asynchronously.
       BRW-R08c: Keyboard shortcuts toggle play pause and stop narration, and are ignored while the user is typing in editable fields.
       BRW-R08d: The narration panel has a close button that hides it without stopping playback and a show button that reopens it.
   BRW-R09: Automatic narration starts only when the browser speech autoplay policy permits it; otherwise the summary displays an explicit listen action.
