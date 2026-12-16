@@ -40,3 +40,9 @@
 - Planned feature 012 as a draft without implementing code: Chrome/Firefox Manifest V3 TypeScript/Canvas companion overlay, automatic readability-style extraction on visible pages, deterministic local summaries, browser speechSynthesis narration and optional user-configured AI summaries/takeaways.
 - Adversarial review added integration, UI and LGPD checklist coverage because page content may be transmitted to user-selected AI providers. Privacy constraints now require explicit provider acknowledgement, explicit key-storage choice, capped article-only payloads, no form/cookie/storage/history data, local disposal of original extracted text and per-origin controls.
 - Added tasks T29-T35; `check --plan` passes with 6 domains, 98 rules, 43 checklist items, 35 tasks and 12 features. Browser AI configuration and summarization are P1; popup/per-origin controls are P2. Feature 012 remains draft awaiting user approval.
+
+## 2026-12-16 — feature 012 browser-ai-companion implementada
+- T29–T35 concluídas conforme plano; T36 adicionada durante a implementação quando o usuário pediu detecção de idioma do TTS (fallback pt-BR), atalhos de teclado (Alt+Shift+P play/pause, Alt+Shift+S stop) e botões fechar/reabrir o painel de narração — spec atualizada antes do código (BRW-R08 virou regra com partes a–d porque o domínio já tinha 15 regras base).
+- BRW-R15a ajustada: configurações de IA acessíveis pelo menu/popup da extensão (botão abre a options page), a pedido do usuário.
+- Desvio de implementação: o teste de conexão de IA (T34) exigiu escrever o núcleo do aiClient antes de T35; T35 depois completou validação/retry/fallback sem retrabalho.
+- Pendência conhecida: wiring final do content script (mensagens do popup, idioma do documento no TTS, atalhos) foi feito após o done das tasks correspondentes, nos mesmos arquivos das regras — validate-code e trace passaram após o wiring.

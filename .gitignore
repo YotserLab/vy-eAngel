@@ -1,2 +1,4 @@
 bin/
 .superpowers/
+dist
+node_modules/

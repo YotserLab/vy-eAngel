@@ -2,15 +2,16 @@
 
 ## Current state
 
-vy-eAngel is a Go desktop pet using Ebitengine v2.10.7. The chibi vector visual, biblical idle alerts, Linux tray integration, manual message-sync architecture, enhancement roadmap, diagnostic flags and intentional-exit shortcut are implemented through T28. Feature 012, the browser AI companion extension, is planned as a draft but not implemented: T29-T35 remain todo.
+vy-eAngel is a Go desktop pet using Ebitengine v2.10.7. The chibi vector visual, biblical idle alerts, Linux tray integration, manual message-sync architecture, enhancement roadmap, diagnostic flags and intentional-exit shortcut are implemented through T28. Feature 012, the browser AI companion extension, is implemented in `webextension/` (T29-T36 done, all vy-spec gates passing).
 
-Planned browser extension state:
+Browser extension state:
 
-- Feature `012-browser-ai-companion` is draft. It adds a Chrome/Firefox Manifest V3 TypeScript/Canvas companion overlay, automatic readability-style extraction on visible normal http/https pages, deterministic local summaries, browser speechSynthesis narration and optional user-configured AI summaries/takeaways.
-- Planned AI providers: Gemini, Groq, OpenRouter, DeepSeek, OpenAI, Mistral and one custom OpenAI-compatible HTTPS endpoint. Provider keys are saved only after explicit local-or-sync storage choice; AI calls are isolated in the extension background worker.
-- Privacy safeguards in the draft: no form values, cookies, browser storage, history or page secrets; extracted article text capped at 12000 characters; original extracted text discarded after processing; broad host access is required because automatic processing was chosen; per-origin disable and confirmed cache clearing are planned.
-- Browser TTS is the only narration backend in this increment. edge-tts and a self-hosted TTS proxy are explicitly out of scope.
-- The first browser increment includes manual alert preview but not automatic browser idle-triggered biblical alerts.
+- Chrome/Firefox Manifest V3 TypeScript strict + Canvas 2D companion overlay in an isolated shadow DOM. Build with `cd webextension && npm run build`; outputs in `dist/chrome` and `dist/firefox`. Tests: `npm test` (vitest, 79 tests), typecheck `npm run typecheck`.
+- Automatic readability-style extraction (@mozilla/readability) on visible normal http/https pages; hidden tabs defer. Idempotent per URL+content hash, at most one concurrent automatic AI request.
+- Without AI: deterministic extractive local summary (max 5 sentences/700 chars). With AI: validated summary (max 1000 chars) plus 3-5 takeaways (max 160 chars each); 20s timeout, one retry on network/5xx, no retry on 4xx, fallback to local summary with non-sensitive warning.
+- AI providers: Gemini, Groq, OpenRouter, DeepSeek, OpenAI, Mistral or custom OpenAI-compatible HTTPS endpoint. Keys stored in local or sync storage only after explicit user choice; AI requests only from the background worker; extracted article text capped at 12000 chars, original text discarded after processing.
+- TTS uses browser speechSynthesis only. Voice follows the detected page language with pt-BR fallback; explicit user voice choice wins. Keyboard shortcuts Alt+Shift+P (play/pause toggle) and Alt+Shift+S (stop) are ignored in editable fields. Narration panel has close (keeps playback) and reopen buttons.
+- Popup menu: per-origin pet visibility and processing toggles, read page now, test alert, narration controls, confirmed cache clearing and AI settings access (opens options page). edge-tts/proxy and automatic browser idle biblical alerts remain out of scope.
 
 Implemented behavior:
 

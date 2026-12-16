@@ -402,7 +402,7 @@ T28:
   rules: [PET-R08]
   files: [internal/pet/game.go, internal/pet/game_test.go]
 T29:
-  status: todo
+  status: done
   title: Scaffold cross-browser Manifest V3 TypeScript extension
   story: BRW-UC01
   rules: [BRW-R01, BRW-R02]
@@ -415,8 +415,9 @@ T29:
   - webextension/manifest.firefox.json
   - webextension/src/content/overlay.ts
   - webextension/src/content/overlay.test.ts
+  - webextension/src/lib/browserApi.ts
 T30:
-  status: todo
+  status: done
   title: Implement browser pet movements reactions and injection policy
   story: BRW-UC01
   rules: [BRW-R03, BRW-R03a, BRW-R03b, BRW-R03c, BRW-R04]
@@ -430,7 +431,7 @@ T30:
   - webextension/src/content/overlay.ts
   - webextension/src/content/overlay.test.ts
 T31:
-  status: todo
+  status: done
   title: Implement readability extraction idempotency and local fallback summary
   story: BRW-UC02
   rules: [BRW-R05, BRW-R06, BRW-R06a, BRW-R06b, BRW-R07]
@@ -445,7 +446,7 @@ T31:
   - webextension/src/background/processing.ts
   - webextension/src/background/processing.test.ts
 T32:
-  status: todo
+  status: done
   title: Implement browser speechSynthesis narration and autoplay fallback
   story: BRW-UC02
   rules: [BRW-R08, BRW-R09, BRW-R15c]
@@ -456,8 +457,9 @@ T32:
   - webextension/src/content/tts.test.ts
   - webextension/src/content/narrationUi.ts
   - webextension/src/content/narrationUi.test.ts
+  - webextension/src/lib/protocol.ts
 T33:
-  status: todo
+  status: done
   title: Implement browser action popup and per-origin controls
   story: BRW-UC04
   rules: [BRW-R04, BRW-R15, BRW-R15a, BRW-R15c, BRW-R15d]
@@ -469,7 +471,7 @@ T33:
   - webextension/src/lib/sitePrefs.test.ts
   - webextension/src/background/index.ts
 T34:
-  status: todo
+  status: done
   title: Implement AI provider configuration help and explicit key storage
   story: BRW-UC03
   rules: [BRW-R10, BRW-R11, BRW-R12, BRW-R15b]
@@ -483,7 +485,7 @@ T34:
   - webextension/src/lib/providers.ts
   - webextension/src/lib/providers.test.ts
 T35:
-  status: todo
+  status: done
   title: Implement background AI summarization validation retry and fallback
   story: BRW-UC03
   rules: [BRW-R13, BRW-R13a, BRW-R13b, BRW-R14, BRW-R14a, BRW-R14b, BRW-R14c]
@@ -494,3 +496,15 @@ T35:
   - webextension/src/background/summaryPipeline.ts
   - webextension/src/background/summaryPipeline.test.ts
   - webextension/src/background/index.ts
+T36:
+  status: done
+  title: Implement narration language detection keyboard shortcuts and panel visibility controls
+  story: BRW-UC02
+  rules: [BRW-R08a, BRW-R08b, BRW-R08c, BRW-R08d]
+  depends_on: [T32]
+  parallel: true
+  files:
+  - webextension/src/content/tts.ts
+  - webextension/src/content/tts.test.ts
+  - webextension/src/content/narrationUi.ts
+  - webextension/src/content/narrationUi.test.ts

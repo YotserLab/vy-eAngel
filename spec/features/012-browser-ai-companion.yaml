@@ -1,7 +1,7 @@
 # Change to an existing spec. The domains stay the source of truth (current state);
 # this file records the delta. Removed rule IDs are never reused.
 feature: 012-browser-ai-companion
-status: draft
+status: done
 summary: Add a Chrome/Firefox browser companion with overlay pet behavior, automatic readability-style page processing, browser TTS accessibility narration and optional user-configured AI summaries.
 adds:
 - BRW-R01
@@ -33,6 +33,10 @@ adds:
 - BRW-R15b
 - BRW-R15c
 - BRW-R15d
+- BRW-R08a
+- BRW-R08b
+- BRW-R08c
+- BRW-R08d
 changes: []
 removes: []
 use_cases:
@@ -48,3 +52,4 @@ tasks:
 - T33
 - T34
 - T35
+- T36

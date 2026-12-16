@@ -32,7 +32,13 @@ rules:
       BRW-R06a: When a readable page becomes visible, extraction runs automatically; hidden tabs defer processing until visible, and AI processing runs automatically only when a provider is configured and origin processing is enabled.
       BRW-R06b: Automatic extraction and AI processing run at most once per URL plus content hash, with at most one concurrent automatic AI request per browser.
   BRW-R07: Without an AI provider, the local fallback summary is deterministic, extractive and limited to at most 5 sentences or 700 characters.
-  BRW-R08: Narration uses browser speechSynthesis with play, pause, resume and stop controls plus configurable voice, rate, pitch and volume.
+  BRW-R08:
+    summary: Narration uses browser speechSynthesis with complete playback voice language keyboard and panel controls
+    parts:
+      BRW-R08a: Narration uses browser speechSynthesis with play, pause, resume and stop controls plus configurable voice, rate, pitch and volume.
+      BRW-R08b: Narration voice selection uses the detected page language when a matching browser voice exists and falls back to pt-BR otherwise.
+      BRW-R08c: Keyboard shortcuts toggle play pause and stop narration, and are ignored while the user is typing in editable fields.
+      BRW-R08d: The narration panel has a close button that hides it without stopping playback and a show button that reopens it.
   BRW-R09: Automatic narration starts only when the browser speech autoplay policy permits it; otherwise the summary displays an explicit listen action.
   BRW-R10: AI settings support preset providers Gemini, Groq, OpenRouter, DeepSeek, OpenAI and Mistral, plus one custom OpenAI-compatible endpoint, each with configurable model.
   BRW-R11: AI setup provides provider-specific key creation guidance, requires acknowledgement that extracted article text is sent to the selected provider before AI is enabled, and tests connection without exposing or logging the key.
@@ -51,7 +57,7 @@ rules:
   BRW-R15:
     summary: Browser controls are complete, accessible and protect processing state
     parts:
-      BRW-R15a: The browser action or popup exposes pet visibility, read page, test alert, settings, narration controls, per-origin processing control and confirmed clearing of cached processing data.
+      BRW-R15a: The browser action popup menu exposes pet visibility, read page, test alert, narration controls, per-origin processing control, confirmed clearing of cached processing data and access to the AI configuration settings.
       BRW-R15b: AI options validate required provider, model, key storage choice and HTTPS endpoint format before saving, show per-field errors and block duplicate save or test submissions.
       BRW-R15c: Popup, options and narration controls are keyboard accessible, labelled and meet WCAG 2.1 AA contrast.
       BRW-R15d: AI connection tests and page processing expose loading, success, empty and non-sensitive error states.

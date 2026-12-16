@@ -203,14 +203,14 @@
 - `BRW-R05` Page extraction uses readability-style main article extraction and excludes script, style, noscript, iframe, input, textarea, select and contenteditable content.
 - `BRW-R06` {'summary': 'Automatic page processing is bounded, idempotent and user-controllable', 'parts': {'BRW-R06a': 'When a readable page becomes visible, extraction runs automatically; hidden tabs defer processing until visible, and AI processing runs automatically only when a provider is configured and origin processing is enabled.', 'BRW-R06b': 'Automatic extraction and AI processing run at most once per URL plus content hash, with at most one concurrent automatic AI request per browser.'}}
 - `BRW-R07` Without an AI provider, the local fallback summary is deterministic, extractive and limited to at most 5 sentences or 700 characters.
-- `BRW-R08` Narration uses browser speechSynthesis with play, pause, resume and stop controls plus configurable voice, rate, pitch and volume.
+- `BRW-R08` {'summary': 'Narration uses browser speechSynthesis with complete playback voice language keyboard and panel controls', 'parts': {'BRW-R08a': 'Narration uses browser speechSynthesis with play, pause, resume and stop controls plus configurable voice, rate, pitch and volume.', 'BRW-R08b': 'Narration voice selection uses the detected page language when a matching browser voice exists and falls back to pt-BR otherwise.', 'BRW-R08c': 'Keyboard shortcuts toggle play pause and stop narration, and are ignored while the user is typing in editable fields.', 'BRW-R08d': 'The narration panel has a close button that hides it without stopping playback and a show button that reopens it.'}}
 - `BRW-R09` Automatic narration starts only when the browser speech autoplay policy permits it; otherwise the summary displays an explicit listen action.
 - `BRW-R10` AI settings support preset providers Gemini, Groq, OpenRouter, DeepSeek, OpenAI and Mistral, plus one custom OpenAI-compatible endpoint, each with configurable model.
 - `BRW-R11` AI setup provides provider-specific key creation guidance, requires acknowledgement that extracted article text is sent to the selected provider before AI is enabled, and tests connection without exposing or logging the key.
 - `BRW-R12` API keys are stored in browser local storage or sync storage only after explicit user choice and are never written to source code, logs, page DOM or page JavaScript context.
 - `BRW-R13` {'summary': 'AI processing minimizes and disposes of page content safely', 'parts': {'BRW-R13a': 'AI requests contain only extracted article text capped at 12000 characters and never include form values, cookies, storage data, browsing history or page secrets.', 'BRW-R13b': 'Original extracted page text is discarded after processing; only URL, content hash, mode and validated summary data may be cached locally.'}}
 - `BRW-R14` {'summary': 'AI responses and network failures are validated and degrade safely', 'parts': {'BRW-R14a': 'A valid AI result contains a summary of at most 1000 characters and 3 to 5 takeaways of at most 160 characters each, using the detected page language when confidence is sufficient.', 'BRW-R14b': 'AI requests use a 20 second timeout, at most one retry for network or 5xx failures and no retry for 4xx failures.', 'BRW-R14c': 'AI failure falls back to the local extractive summary and shows a non-sensitive error state.'}}
-- `BRW-R15` {'summary': 'Browser controls are complete, accessible and protect processing state', 'parts': {'BRW-R15a': 'The browser action or popup exposes pet visibility, read page, test alert, settings, narration controls, per-origin processing control and confirmed clearing of cached processing data.', 'BRW-R15b': 'AI options validate required provider, model, key storage choice and HTTPS endpoint format before saving, show per-field errors and block duplicate save or test submissions.', 'BRW-R15c': 'Popup, options and narration controls are keyboard accessible, labelled and meet WCAG 2.1 AA contrast.', 'BRW-R15d': 'AI connection tests and page processing expose loading, success, empty and non-sensitive error states.'}}
+- `BRW-R15` {'summary': 'Browser controls are complete, accessible and protect processing state', 'parts': {'BRW-R15a': 'The browser action popup menu exposes pet visibility, read page, test alert, narration controls, per-origin processing control, confirmed clearing of cached processing data and access to the AI configuration settings.', 'BRW-R15b': 'AI options validate required provider, model, key storage choice and HTTPS endpoint format before saving, show per-field errors and block duplicate save or test submissions.', 'BRW-R15c': 'Popup, options and narration controls are keyboard accessible, labelled and meet WCAG 2.1 AA contrast.', 'BRW-R15d': 'AI connection tests and page processing expose loading, success, empty and non-sensitive error states.'}}
 
 **Stories:**
 - `BRW-UC01` [P1] User sees and interacts with the angel companion inside browser pages (BRW-R01, BRW-R02, BRW-R03, BRW-R04)
@@ -364,13 +364,14 @@
 - [x] `T26` Add diagnostic command-line flags for graphical smoke tests (INT-UC05, P3) [parallel] after T25
 - [x] `T27` Clamp expanded alert window inside monitor bounds (INT-UC05, P3) [parallel] after T25
 - [x] `T28` Require Ctrl for direct right-click termination (PET-UC04, P1) **MVP**
-- [ ] `T29` Scaffold cross-browser Manifest V3 TypeScript extension (BRW-UC01, P1) **MVP**
-- [ ] `T30` Implement browser pet movements reactions and injection policy (BRW-UC01, P1) **MVP** [parallel] after T29
-- [ ] `T31` Implement readability extraction idempotency and local fallback summary (BRW-UC02, P1) **MVP** [parallel] after T29
-- [ ] `T32` Implement browser speechSynthesis narration and autoplay fallback (BRW-UC02, P1) **MVP** after T31
-- [ ] `T33` Implement browser action popup and per-origin controls (BRW-UC04, P2) after T30, T31
-- [ ] `T34` Implement AI provider configuration help and explicit key storage (BRW-UC03, P1) **MVP** after T29
-- [ ] `T35` Implement background AI summarization validation retry and fallback (BRW-UC03, P1) **MVP** after T31, T32, T34
+- [x] `T29` Scaffold cross-browser Manifest V3 TypeScript extension (BRW-UC01, P1) **MVP**
+- [x] `T30` Implement browser pet movements reactions and injection policy (BRW-UC01, P1) **MVP** [parallel] after T29
+- [x] `T31` Implement readability extraction idempotency and local fallback summary (BRW-UC02, P1) **MVP** [parallel] after T29
+- [x] `T32` Implement browser speechSynthesis narration and autoplay fallback (BRW-UC02, P1) **MVP** after T31
+- [x] `T33` Implement browser action popup and per-origin controls (BRW-UC04, P2) after T30, T31
+- [x] `T34` Implement AI provider configuration help and explicit key storage (BRW-UC03, P1) **MVP** after T29
+- [x] `T35` Implement background AI summarization validation retry and fallback (BRW-UC03, P1) **MVP** after T31, T32, T34
+- [x] `T36` Implement narration language detection keyboard shortcuts and panel visibility controls (BRW-UC02, P1) **MVP** [parallel] after T32
 
 ## Changelog (features)
 - `001-autonomous-flight-cycle` [done] Add the missing autonomous flight-to-fall cycle and cruising ascent already approved in the design. (adds: PET-R13, PET-R14)
@@ -384,7 +385,7 @@
 - `009-platform-packaging-window-interaction` [done] Add fallback idle providers, monitor selection, Linux packaging, optional autostart, X11 window perching and Wayland backend abstraction. (adds: INT-R06, INT-R07, INT-R08, INT-R09, INT-R10, INT-R11)
 - `010-cli-diagnostics` [done] Add diagnostic command-line flags and clamp the expanded alert window inside monitor bounds. (adds: INT-R12, INT-R13)
 - `011-intentional-exit-shortcut` [done] Require Ctrl plus right click for direct mouse termination so accidental right clicks do not close the pet. (changes: PET-R08)
-- `012-browser-ai-companion` [draft] Add a Chrome/Firefox browser companion with overlay pet behavior, automatic readability-style page processing, browser TTS accessibility narration and optional user-configured AI summaries. (adds: BRW-R01, BRW-R02, BRW-R03, BRW-R03a, BRW-R03b, BRW-R03c, BRW-R04, BRW-R05, BRW-R06, BRW-R06a, BRW-R06b, BRW-R07, BRW-R08, BRW-R09, BRW-R10, BRW-R11, BRW-R12, BRW-R13, BRW-R13a, BRW-R13b, BRW-R14, BRW-R14a, BRW-R14b, BRW-R14c, BRW-R15, BRW-R15a, BRW-R15b, BRW-R15c, BRW-R15d)
+- `012-browser-ai-companion` [done] Add a Chrome/Firefox browser companion with overlay pet behavior, automatic readability-style page processing, browser TTS accessibility narration and optional user-configured AI summaries. (adds: BRW-R01, BRW-R02, BRW-R03, BRW-R03a, BRW-R03b, BRW-R03c, BRW-R04, BRW-R05, BRW-R06, BRW-R06a, BRW-R06b, BRW-R07, BRW-R08, BRW-R09, BRW-R10, BRW-R11, BRW-R12, BRW-R13, BRW-R13a, BRW-R13b, BRW-R14, BRW-R14a, BRW-R14b, BRW-R14c, BRW-R15, BRW-R15a, BRW-R15b, BRW-R15c, BRW-R15d, BRW-R08a, BRW-R08b, BRW-R08c, BRW-R08d)
 
 ---
 Gate status: OK
