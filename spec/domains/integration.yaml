@@ -188,6 +188,11 @@ rules:
   INT-R11: Wayland window interaction is implemented only behind compositor-specific
     experimental backends and otherwise reports unsupported while preserving core
     pet behavior.
+  INT-R12: Diagnostic command-line flags support test-alert, exit-after, no-tray and
+    no-perch for the current process only and never overwrite persistent configuration.
+  INT-R13: When the larger alert canvas becomes visible, the window origin is clamped
+    inside current monitor bounds so the full alert canvas remains visible when the
+    compositor permits positioning.
 use_cases:
   INT-UC01:
     priority: P1
@@ -243,6 +248,17 @@ use_cases:
       then the pet releases to falling
     - Given unsupported Wayland, when window interaction is requested, then the backend
       reports unsupported and the core pet continues
+  INT-UC05:
+    priority: P3
+    story: Maintainer runs graphical smoke and diagnostics through command-line flags
+    rules:
+    - INT-R12
+    - INT-R13
+    acceptance:
+    - Given --test-alert, when the app starts, then an alert preview appears without waiting for idle time
+    - Given --exit-after with a positive duration, when the duration elapses, then the app exits through the normal termination path
+    - Given diagnostic flags, when the app exits, then persistent configuration is unchanged by the flags themselves
+    - Given the pet is near the floor or right edge, when an alert appears, then the alert window origin is clamped so the full alert canvas fits the monitor
 edge_cases:
 - Configuration file contains unknown values -> INT-R01
 - Tray backend is unavailable -> INT-R02
@@ -250,3 +266,4 @@ edge_cases:
 - Selected monitor disconnects -> INT-R07
 - Perch window closes -> INT-R10
 - Unsupported Wayland compositor -> INT-R11
+- Invalid diagnostic duration -> INT-R12

@@ -159,6 +159,8 @@
 - `INT-R09` On X11, the pet may enumerate top-level window geometry only for positioning and perching, without reading window contents, input or secrets.
 - `INT-R10` On X11, perched behavior keeps the pet attached to a suitable window top within bounded error and releases to falling when the geometry becomes unavailable or invalid.
 - `INT-R11` Wayland window interaction is implemented only behind compositor-specific experimental backends and otherwise reports unsupported while preserving core pet behavior.
+- `INT-R12` Diagnostic command-line flags support test-alert, exit-after, no-tray and no-perch for the current process only and never overwrite persistent configuration.
+- `INT-R13` When the larger alert canvas becomes visible, the window origin is clamped inside current monitor bounds so the full alert canvas remains visible when the compositor permits positioning.
 
 **Stories:**
 - `INT-UC01` [P1] User configures and tests the pet through persistent tray-accessible settings (INT-R01, INT-R02, INT-R03)
@@ -177,6 +179,11 @@
   - Given X11 window geometry is available, when the pet perches, then only geometry metadata is used
   - Given the perch window geometry becomes invalid, when the next update runs, then the pet releases to falling
   - Given unsupported Wayland, when window interaction is requested, then the backend reports unsupported and the core pet continues
+- `INT-UC05` [P3] Maintainer runs graphical smoke and diagnostics through command-line flags (INT-R12, INT-R13)
+  - Given --test-alert, when the app starts, then an alert preview appears without waiting for idle time
+  - Given --exit-after with a positive duration, when the duration elapses, then the app exits through the normal termination path
+  - Given diagnostic flags, when the app exits, then persistent configuration is unchanged by the flags themselves
+  - Given the pet is near the floor or right edge, when an alert appears, then the alert window origin is clamped so the full alert canvas fits the monitor
 
 ## Non-functional
 - `NF01` The application targets the Ebitengine default update cadence of 60 updates per second.
@@ -282,6 +289,8 @@
 - [x] `T23` Add Linux desktop packaging icon and optional autostart (INT-UC03, P2) after T22
 - [x] `T24` Implement X11 window geometry perching (INT-UC04, P3) after T23
 - [x] `T25` Add experimental Wayland window interaction backend abstraction (INT-UC04, P3) after T24
+- [x] `T26` Add diagnostic command-line flags for graphical smoke tests (INT-UC05, P3) [parallel] after T25
+- [x] `T27` Clamp expanded alert window inside monitor bounds (INT-UC05, P3) [parallel] after T25
 
 ## Changelog (features)
 - `001-autonomous-flight-cycle` [done] Add the missing autonomous flight-to-fall cycle and cruising ascent already approved in the design. (adds: PET-R13, PET-R14)
@@ -293,6 +302,7 @@
 - `007-tray-configuration` [done] Add persistent configuration, tray alert controls, frequency and threshold settings, and an immediate test alert action. (adds: INT-R01, INT-R02, INT-R03; changes: DSK-R03, DSK-R05, DSK-R09)
 - `008-optional-alert-audio` [done] Add embedded disabled-by-default short trumpet audio with configurable volume for newly visible alerts. (adds: INT-R04, INT-R05)
 - `009-platform-packaging-window-interaction` [done] Add fallback idle providers, monitor selection, Linux packaging, optional autostart, X11 window perching and Wayland backend abstraction. (adds: INT-R06, INT-R07, INT-R08, INT-R09, INT-R10, INT-R11)
+- `010-cli-diagnostics` [done] Add diagnostic command-line flags and clamp the expanded alert window inside monitor bounds. (adds: INT-R12, INT-R13)
 
 ---
 Gate status: OK

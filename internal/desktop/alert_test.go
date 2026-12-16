@@ -153,3 +153,21 @@ func Test_ALT_R05QuietHoursIncludingMidnight(t *testing.T) {
 		t.Fatal("quiet hours active at noon")
 	}
 }
+
+func Test_INT_R03PreviewShowsAlertWithoutIdleThreshold(t *testing.T) {
+	nowValue := time.Unix(1000, 0)
+	scheduler := NewAlertScheduler(alertRandom{}, func() time.Time { return nowValue })
+	settings := NewAlertSettings()
+	settings.SetEnabled(false)
+	scheduler.SetSettings(settings)
+	settings.RequestPreview()
+	state := scheduler.Update(IdleStatus{Available: false}, alertTestLibrary())
+	if !state.Visible {
+		t.Fatal("preview alert not visible")
+	}
+	nowValue = nowValue.Add(time.Second)
+	state = scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 0}, alertTestLibrary())
+	if !state.Visible {
+		t.Fatal("preview alert hidden by user activity before its visible duration")
+	}
+}

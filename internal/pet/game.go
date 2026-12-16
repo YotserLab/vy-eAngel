@@ -158,6 +158,10 @@ func (g *Game) setAlertState(state desktop.AlertState) {
 	if g.resizer != nil {
 		g.resizer.SetWindowSize(width, height)
 	}
+	// INT-R13
+	if g.model.ClampToCanvas(width, height) && g.positioner != nil {
+		syncWindowPosition(g.model, g.positioner)
+	}
 }
 
 func (g *Game) Update() error {

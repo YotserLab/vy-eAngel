@@ -13,12 +13,14 @@ Implemented behavior:
 - Biblical trumpet alerts: default 60s idle threshold, 12s visibility and sparse recurrence. Threshold/frequency can be changed through tray settings.
 - Message library supports optional canonical themes and long messages up to 500 characters, rendered in deterministic 160-character pages while preserving the reference.
 - Configuration is stored as validated JSON at `os.UserConfigDir()/vy-eangel/config.json`; corrupt or invalid data falls back to defaults.
-- Tray controls include alert enable/disable, 30/60/120s thresholds, sparse/normal/frequent recurrence, immediate test alert, copy-reference action, server download and exit.
+- Tray controls include alert enable/disable, 30/60/120s thresholds, sparse/normal/frequent recurrence, immediate test alert, copy-reference action, server download and exit. Test previews remain visible for the normal alert duration even though clicking the tray resets system idle time.
 - Copy-reference uses `wl-copy` or `xclip` when available; clipboard helper absence is non-fatal.
 - Optional embedded trumpet audio exists but is disabled by default (`sound_enabled` in config). Volume is bounded from 0 to 1.
 - Monitor selection is available through the validated `monitor` config field; invalid values fall back to the primary monitor.
 - Linux packaging assets are in `packaging/` (`vy-eangel.desktop` and `icon.png`). Optional autostart helpers write or remove `os.UserConfigDir()/autostart/vy-eangel.desktop`; autostart is not enabled unless explicitly requested.
 - Experimental X11 window perching uses active/top-level window geometry only. It never reads window contents or input. On Wayland it reports unsupported and core pet behavior continues.
+- When the larger alert canvas appears, the window origin is clamped inside monitor bounds so the balloon is not expanded off-screen near the floor or right edge.
+- Diagnostic command-line flags: `--test-alert`, `--exit-after=<duration>`, `--no-tray` and `--no-perch`. They affect only the current process and do not overwrite persistent configuration.
 - Linux tray icon uses `fyne.io/systray`. `Baixar mensagens do servidor` remains intentionally disabled because the fixed public URL is still empty; no production network request is made while it is empty.
 - Message sync client/cache are implemented and tested: HTTPS GET only, 5s timeout, 65536-byte cap, validation before activation, no concurrent sync, cache at `os.UserCacheDir()/vy-eangel/messages.json` preferred on later startups.
 - Tray exit and right-click both terminate through the same logical exit request path.
@@ -34,6 +36,13 @@ Built binary: `./bin/vy-eangel` (ignored by git). From the Flatpak shell, run it
 
 ```sh
 flatpak-spawn --host --directory="$PWD" ./bin/vy-eangel
+```
+
+Diagnostic examples:
+
+```sh
+flatpak-spawn --host --directory="$PWD" ./bin/vy-eangel --test-alert --exit-after=8s
+flatpak-spawn --host --directory="$PWD" ./bin/vy-eangel --test-alert --exit-after=8s --no-tray --no-perch
 ```
 
 The window is transparent, undecorated, floating when the compositor allows it, and skips the taskbar. Left mouse button drags the angel; a short left click waves; right mouse button exits.

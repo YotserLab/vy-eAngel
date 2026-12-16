@@ -121,6 +121,7 @@ type AlertScheduler struct {
 	now          func() time.Time
 	started      bool
 	visible      bool
+	previewing   bool
 	visibleUntil time.Time
 	nextAt       time.Time
 	settings     *AlertSettings
@@ -149,8 +150,21 @@ func (s *AlertScheduler) Update(idle IdleStatus, library messages.Library) Alert
 	}
 	if preview && len(library.Messages) > 0 {
 		s.started = true
+		s.previewing = true
 		s.show(now, library)
 		return s.state(now)
+	}
+	// INT-R03
+	if s.previewing {
+		if now.Before(s.visibleUntil) {
+			return s.state(now)
+		}
+		s.previewing = false
+		s.started = false
+		s.visible = false
+		s.visibleUntil = time.Time{}
+		s.nextAt = time.Time{}
+		return AlertState{}
 	}
 	if !enabled || !idle.Available || idle.IdleMilliseconds < threshold || len(library.Messages) == 0 {
 		s.started = false

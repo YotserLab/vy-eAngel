@@ -73,6 +73,23 @@ func (m *Model) SetScreenSize(width, height int) {
 	m.screenH = height
 }
 
+func (m *Model) ClampToCanvas(width, height int) bool {
+	maxX := float64(m.screenW - width)
+	maxY := float64(m.screenH - height)
+	if maxX < 0 {
+		maxX = 0
+	}
+	if maxY < 0 {
+		maxY = 0
+	}
+	x := math.Max(0, math.Min(m.x, maxX))
+	y := math.Max(0, math.Min(m.y, maxY))
+	changed := x != m.x || y != m.y
+	m.x = x
+	m.y = y
+	return changed
+}
+
 func (m *Model) UpdatePerched(x, y int) {
 	m.tick++
 	m.stateTick++

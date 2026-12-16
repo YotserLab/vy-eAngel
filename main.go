@@ -2,9 +2,12 @@ package main
 
 import (
 	"errors"
+	"flag"
 	"fmt"
+	"io"
 	"log"
 	"math/rand"
+	"os"
 	"strings"
 	"time"
 
@@ -19,8 +22,34 @@ import (
 	"os/exec"
 )
 
-func run() error {
+type cliOptions struct {
+	TestAlert bool
+	ExitAfter time.Duration
+	NoTray    bool
+	NoPerch   bool
+}
+
+func parseCLI(args []string) (cliOptions, error) {
+	var opts cliOptions
+	fs := flag.NewFlagSet("vy-eangel", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	// INT-R12
+	fs.BoolVar(&opts.TestAlert, "test-alert", false, "show one alert preview after startup")
+	fs.DurationVar(&opts.ExitAfter, "exit-after", 0, "exit after a diagnostic duration")
+	fs.BoolVar(&opts.NoTray, "no-tray", false, "disable tray integration")
+	fs.BoolVar(&opts.NoPerch, "no-perch", false, "disable experimental window perching")
+	if err := fs.Parse(args); err != nil {
+		return cliOptions{}, err
+	}
+	return opts, nil
+}
+
+func run(args []string) error {
 	const fallbackScreenW, fallbackScreenH = 800, 600
+	opts, err := parseCLI(args)
+	if err != nil {
+		return err
+	}
 	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
 	game, err := pet.NewGame(fallbackScreenW, fallbackScreenH, rng)
 	if err != nil {
@@ -61,7 +90,7 @@ func run() error {
 	applyProfile()
 	game.SetMonitorIndex(cfg.Monitor)
 	game.SetAlertAudio(audio.NewPlayer(cfg.SoundEnabled, cfg.Volume))
-	if !window.IsWayland() {
+	if !opts.NoPerch && !window.IsWayland() {
 		game.SetWindowPercher(window.NewPercher(window.NewPlatformProvider()))
 	}
 	cachePath, cacheErr := messages.DefaultCachePath()
@@ -86,45 +115,47 @@ func run() error {
 
 	// DSK-R08
 	// DSK-R10
-	trayHandle, err := tray.StartPlatform(requestExit, downloadMessages, tray.MessageDownloadURL != "", func(action tray.SettingsAction) {
-		switch action {
-		case tray.ActionToggleAlerts:
-			cfg.AlertsEnabled = alertSettings.ToggleEnabled()
-		case tray.ActionThreshold30:
-			cfg.IdleThresholdMS = 30000
-		case tray.ActionThreshold60:
-			cfg.IdleThresholdMS = 60000
-		case tray.ActionThreshold120:
-			cfg.IdleThresholdMS = 120000
-		case tray.ActionFrequencySparse:
-			cfg.Frequency = "sparse"
-		case tray.ActionFrequencyNormal:
-			cfg.Frequency = "normal"
-		case tray.ActionFrequencyFrequent:
-			cfg.Frequency = "frequent"
-		case tray.ActionTestAlert:
-			alertSettings.RequestPreview()
-		case tray.ActionCopyReference:
-			ref := game.AlertReference()
-			_ = tray.CopyReference(ref, func(v string) error {
-				if path, err := exec.LookPath("wl-copy"); err == nil {
-					cmd := exec.Command(path)
-					cmd.Stdin = strings.NewReader(v)
-					return cmd.Run()
-				}
-				if path, err := exec.LookPath("xclip"); err == nil {
-					cmd := exec.Command(path, "-selection", "clipboard")
-					cmd.Stdin = strings.NewReader(v)
-					return cmd.Run()
-				}
-				return fmt.Errorf("clipboard tool unavailable")
-			})
+	if !opts.NoTray {
+		trayHandle, trayErr := tray.StartPlatform(requestExit, downloadMessages, tray.MessageDownloadURL != "", func(action tray.SettingsAction) {
+			switch action {
+			case tray.ActionToggleAlerts:
+				cfg.AlertsEnabled = alertSettings.ToggleEnabled()
+			case tray.ActionThreshold30:
+				cfg.IdleThresholdMS = 30000
+			case tray.ActionThreshold60:
+				cfg.IdleThresholdMS = 60000
+			case tray.ActionThreshold120:
+				cfg.IdleThresholdMS = 120000
+			case tray.ActionFrequencySparse:
+				cfg.Frequency = "sparse"
+			case tray.ActionFrequencyNormal:
+				cfg.Frequency = "normal"
+			case tray.ActionFrequencyFrequent:
+				cfg.Frequency = "frequent"
+			case tray.ActionTestAlert:
+				alertSettings.RequestPreview()
+			case tray.ActionCopyReference:
+				ref := game.AlertReference()
+				_ = tray.CopyReference(ref, func(v string) error {
+					if path, err := exec.LookPath("wl-copy"); err == nil {
+						cmd := exec.Command(path)
+						cmd.Stdin = strings.NewReader(v)
+						return cmd.Run()
+					}
+					if path, err := exec.LookPath("xclip"); err == nil {
+						cmd := exec.Command(path, "-selection", "clipboard")
+						cmd.Stdin = strings.NewReader(v)
+						return cmd.Run()
+					}
+					return fmt.Errorf("clipboard tool unavailable")
+				})
+			}
+			applyProfile()
+			_ = config.Save(configPath, cfg)
+		})
+		if trayErr == nil && trayHandle != nil {
+			defer trayHandle.Close()
 		}
-		applyProfile()
-		_ = config.Save(configPath, cfg)
-	})
-	if err == nil && trayHandle != nil {
-		defer trayHandle.Close()
 	}
 
 	// DSK-R02b
@@ -133,6 +164,13 @@ func run() error {
 		scheduler := desktop.NewAlertScheduler(rng, time.Now)
 		scheduler.SetSettings(alertSettings)
 		game.SetAlertController(desktop.NewAlertController(poller, scheduler, librarySet))
+	}
+	// INT-R12
+	if opts.TestAlert {
+		alertSettings.RequestPreview()
+	}
+	if opts.ExitAfter > 0 {
+		time.AfterFunc(opts.ExitAfter, requestExit)
 	}
 
 	ebiten.SetWindowSize(pet.WindowWidth, pet.WindowHeight)
@@ -150,7 +188,7 @@ func run() error {
 }
 
 func main() {
-	if err := run(); err != nil {
+	if err := run(os.Args[1:]); err != nil {
 		log.Fatal(err)
 	}
 }

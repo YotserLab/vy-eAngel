@@ -1,0 +1,8 @@
+feature: 010-cli-diagnostics
+status: done
+summary: Add diagnostic command-line flags and clamp the expanded alert window inside monitor bounds.
+adds: [INT-R12, INT-R13]
+changes: []
+removes: []
+use_cases: [INT-UC05]
+tasks: [T26, T27]

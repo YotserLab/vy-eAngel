@@ -379,3 +379,19 @@ T25:
   - internal/window/wayland_test.go
   - internal/window/stub.go
   - main.go
+T26:
+  status: done
+  title: Add diagnostic command-line flags for graphical smoke tests
+  story: INT-UC05
+  rules: [INT-R12]
+  depends_on: [T25]
+  parallel: true
+  files: [main.go, main_test.go]
+T27:
+  status: done
+  title: Clamp expanded alert window inside monitor bounds
+  story: INT-UC05
+  rules: [INT-R13]
+  depends_on: [T25]
+  parallel: true
+  files: [internal/pet/model.go, internal/pet/game.go, internal/pet/game_test.go]
