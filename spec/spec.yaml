@@ -1,43 +1,78 @@
 spec_version: 3
-size: S
-vision: Desktop pet for a Linux user who wants a lightweight original angel companion inspired by eSheep with vigilance alerts and tray integration.
+size: M
+vision: Desktop pet for a Linux user who wants a lightweight original angel companion
+  inspired by eSheep with vigilance alerts and tray integration.
 users:
   user: Person running the pet on a local graphical desktop
 scope:
-  - animated angel desktop pet
-  - autonomous flying falling walking and sleeping behavior
-  - mouse dragging and right-click exit
-  - procedural chibi vector angel rendering
-  - GNOME/Mutter idle detection on Linux
-  - biblical warning balloon alerts with trumpet pose
-  - Linux tray icon with download option and exit
-  - manual HTTPS message synchronization architecture
+- animated autonomous angel desktop pet with mouse interaction
+- procedural chibi vector rendering and expressive companion reactions
+- varied autonomous actions and flight motion
+- Linux idle detection and biblical warning balloon alerts
+- configurable alert themes pagination filtering quiet hours and reference access
+- Linux tray icon settings test alert download and exit actions
+- manual HTTPS message synchronization architecture
+- optional disabled-by-default embedded alert audio
+- desktop platform packaging monitor selection and fallback idle providers
+- experimental X11 window interaction and Wayland backend research
+- small local JSON message cache and application configuration
 out_of_scope:
-  - walking on real third-party application windows
-  - X11 window enumeration
-  - Wayland layer-shell integration
-  - sound effects
-  - external sprite packs
-  - user accounts or multiplayer
-  - automatic or background message synchronization
-  - validated Windows or macOS idle and tray backends
-domains: [pet, desktop]
+- external sprite packs
+- user accounts or multiplayer
+- automatic or background message synchronization
+- automatic or background audio playback when alerts are disabled
+- global input capture or keylogging
+- window interaction backends for compositors without a supported public API
+domains:
+- pet
+- desktop
+- companion
+- alerts
+- integration
 non_functional:
-  NF01: The application targets the Ebitengine default update cadence of 60 updates per second.
-  NF02: Runtime dependencies are pinned through go.mod and go.sum, and dependency vulnerability scanning is part of completion verification.
+  NF01: The application targets the Ebitengine default update cadence of 60 updates
+    per second.
+  NF02: Runtime dependencies are pinned through go.mod and go.sum, and dependency
+    vulnerability scanning is part of completion verification.
   NF03: Graphics initialization failures are returned with their original cause.
 constraints:
-  team: "1 developer"
-  budget_monthly: "R$ 0"
-  infra_allowed: [local-linux-desktop, public-message-download]
-  infra_forbidden: [network-services, cloud-infrastructure]
+  team: 1 developer
+  budget_monthly: R$ 0
+  infra_allowed:
+  - local-linux-desktop
+  - public-message-download
+  infra_forbidden:
+  - network-services
+  - cloud-infrastructure
 assumptions:
   A01: Single-user local desktop application with no login.
   A02: The Wayland compositor may ignore window positioning or always-on-top requests.
   A03: Version 1 does not interact with windows owned by other applications.
-  A04: Linux implementation is validated only on GNOME/Mutter; Windows and macOS idle and tray backends are out of scope for this increment.
-  A05: The fixed public message URL is not defined yet, so the tray download item remains visibly disabled until a future spec change configures it.
-  A06: The initial embedded biblical message library is written in pt-BR because the requesting user interacts in Portuguese.
+  A04: Linux implementation is validated only on GNOME/Mutter; Windows and macOS idle
+    and tray backends are out of scope for this increment.
+  A05: The fixed public message URL is not defined yet, so the tray download item
+    remains visibly disabled until a future spec change configures it.
+  A06: The initial embedded biblical message library is written in pt-BR because the
+    requesting user interacts in Portuguese.
+  A07: The user approved planning all proposed enhancements as a roadmap; detailed
+    behavior may still be refined feature by feature before implementation.
+  A08: New interactive behavior remains local, privacy-preserving and does not capture
+    global input.
 open_questions: []
 discarded_packs:
-  ui: "web-oriented form and session checklist does not fit this desktop pet"
+  ui: web-oriented form and session checklist does not fit this desktop pet
+  api: local desktop pet exposes no client API
+  audit: no sensitive administrative or financial actions
+  auth: single-user local app has no login or identified accounts
+  data: no business database; small local JSON cache/config covered by domain rules
+  files: no user file upload or generated file workflow
+  integrations: only one manual public HTTPS download already covered by DSK rules
+  lgpd: no personal data is collected or transmitted
+  listings: no searchable listing screens or endpoints
+  multi-tenant: single-user local application
+  notifications: visual local pet alerts are domain behavior, not email push SMS or
+    WhatsApp notifications
+  observability: small local desktop app has no production SLA or sensitive-data audit
+    requirement
+  operations: not a deployed production service
+  payments: no billing subscriptions Pix card or wallet

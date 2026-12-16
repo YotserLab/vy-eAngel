@@ -51,8 +51,13 @@ uv run /var/home/can/.var/app/ai.devin.Desktop/config/devin/skills/vy-spec/scrip
 - Tray integration is Linux-first; non-Linux platforms report unsupported and keep core pet behavior.
 - `osv-scanner` was not installed during the final scan attempt. Trufflehog scan was clean.
 
+## Planned roadmap
+
+Draft vy-spec features 004-009 are planned but not implemented: companion expressions/reactions, autonomous behavior variation, alert customization, tray configuration, optional audio, platform packaging and window interaction. The roadmap has 12 todo tasks T14-T25; T14 is the first ready task. These features need explicit approval before implementation.
+
 ## Possible next steps
 
+- Review and approve the draft feature roadmap, then implement T14-T25 through the vy-spec loop.
 - Configure the fixed public HTTPS message URL, then enable the tray download item.
 - If `gamepad: InotifyInit1 failed: too many open files` reappears, treat it as host inotify exhaustion: close inotify-heavy IDE/language-server processes or raise `fs.inotify.max_user_instances` with administrator privileges.
 - Evaluate non-GNOME idle backends.

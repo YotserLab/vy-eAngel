@@ -1,88 +1,159 @@
 domain: desktop
 prefix: DSK
-summary: Operating-system integration for idle monitoring, biblical alerts, tray control and message synchronization.
+summary: Operating-system integration for idle monitoring, biblical alerts, tray control
+  and message synchronization.
 entities:
-  IdleStatus: [available, idle_milliseconds]
-  Alert: [state, message_id, visible_until, next_at]
-  Message: [id, text, reference]
-  TrayMenu: [download_enabled, exit_requested]
-  MessageLibrary: [source, version, messages]
+  IdleStatus:
+  - available
+  - idle_milliseconds
+  Alert:
+  - state
+  - message_id
+  - visible_until
+  - next_at
+  Message:
+  - id
+  - text
+  - reference
+  TrayMenu:
+  - download_enabled
+  - exit_requested
+  MessageLibrary:
+  - source
+  - version
+  - messages
 states:
-  Alert: "hidden -> visible -> hidden"
-  MessageLibrary: "embedded -> cached-validated -> synchronized-validated"
+  Alert: hidden -> visible -> hidden
+  MessageLibrary: embedded -> cached-validated -> synchronized-validated
 permissions:
-  user: [observe_alert, open_tray, download_messages, exit]
+  user:
+  - observe_alert
+  - open_tray
+  - download_messages
+  - exit
 rules:
-  DSK-R01: On Linux, system idle time is read from org.gnome.Mutter.IdleMonitor.GetIdletime through the session D-Bus as milliseconds.
+  DSK-R01: On Linux, system idle time is read from org.gnome.Mutter.IdleMonitor.GetIdletime
+    through the session D-Bus as milliseconds.
   DSK-R02:
     summary: Idle monitoring remains inexpensive and degrades safely
     parts:
       DSK-R02a: The idle provider is polled at most once per second.
-      DSK-R02b: If the idle provider is unavailable or returns an error, alerts are disabled and the pet continues running.
-  DSK-R03: When system idle time reaches 60000 milliseconds, the alert controller shows a random message from the active library through an injected random source.
-  DSK-R04: An alert message remains visible for 12 seconds unless user activity hides it earlier.
-  DSK-R05: While the user remains idle after an alert hides, the next alert starts after a random interval uniformly distributed from 120 to 300 seconds inclusive through an injected random source.
-  DSK-R06: When system idle time falls below 60000 milliseconds, any visible alert is hidden and the alert schedule resets.
+      DSK-R02b: If the idle provider is unavailable or returns an error, alerts are
+        disabled and the pet continues running.
+  DSK-R03: When system idle time reaches the configured threshold, defaulting to 60000
+    milliseconds, the alert controller shows a random eligible message through an
+    injected random source.
+  DSK-R04: An alert message remains visible for 12 seconds unless user activity hides
+    it earlier.
+  DSK-R05: While the user remains idle after an alert hides, the next alert starts
+    after a random interval from the configured recurrence profile; the default sparse
+    profile is uniformly distributed from 120 to 300 seconds inclusive.
+  DSK-R06: When system idle time falls below 60000 milliseconds, any visible alert
+    is hidden and the alert schedule resets.
   DSK-R07:
     summary: Message libraries use versioned validated JSON data
     parts:
-      DSK-R07a: Message library JSON has version 1 and a non-empty messages list whose entries have unique id up to 64 characters, text up to 160 characters and reference up to 40 characters.
+      DSK-R07a: Message library JSON has version 1 and a non-empty messages list whose
+        entries have unique id up to 64 characters, text up to 500 characters and
+        reference up to 40 characters.
       DSK-R07b: Invalid message data is rejected and never replaces the active library.
-      DSK-R07c: The embedded library contains at least 8 messages, and at least half of them reference Revelation.
-  DSK-R08: On Linux, the application registers a tray icon through fyne.io/systray StatusNotifier integration; if the tray backend is unavailable, the pet continues without a tray.
-  DSK-R09: The tray menu contains exactly two items labeled "Baixar mensagens do servidor" and "Sair".
-  DSK-R10: While the fixed public message URL is empty, the tray download item is visible and disabled and no network request is made.
-  DSK-R11: Selecting the tray item "Sair" requests application termination through the same shutdown path as the right mouse button.
+      DSK-R07c: The embedded library contains at least 8 messages, and at least half
+        of them reference Revelation.
+  DSK-R08: On Linux, the application registers a tray icon through fyne.io/systray
+    StatusNotifier integration; if the tray backend is unavailable, the pet continues
+    without a tray.
+  DSK-R09: The tray menu contains the download and exit actions plus a clearly separated
+    settings area; settings items never duplicate or replace the download and exit
+    actions.
+  DSK-R10: While the fixed public message URL is empty, the tray download item is
+    visible and disabled and no network request is made.
+  DSK-R11: Selecting the tray item "Sair" requests application termination through
+    the same shutdown path as the right mouse button.
   DSK-R12:
     summary: Manual message synchronization is constrained and non-destructive
     parts:
-      DSK-R12a: Message downloads use HTTPS GET with a timeout of 5 seconds and a response limit of 65536 bytes.
-      DSK-R12b: Network access occurs only after the user selects the download item; no background synchronization occurs.
-      DSK-R12c: A downloaded library replaces the active library only after schema validation succeeds.
-      DSK-R12d: Concurrent or repeated download selections while synchronization is already running are ignored.
-  DSK-R13: A validated downloaded library is cached at os.UserCacheDir()/vy-eangel/messages.json and preferred over the embedded library on later startups.
-  DSK-R14: On non-Linux platforms, idle and tray providers report unsupported status and the pet continues running with core behavior.
+      DSK-R12a: Message downloads use HTTPS GET with a timeout of 5 seconds and a
+        response limit of 65536 bytes.
+      DSK-R12b: Network access occurs only after the user selects the download item;
+        no background synchronization occurs.
+      DSK-R12c: A downloaded library replaces the active library only after schema
+        validation succeeds.
+      DSK-R12d: Concurrent or repeated download selections while synchronization is
+        already running are ignored.
+  DSK-R13: A validated downloaded library is cached at os.UserCacheDir()/vy-eangel/messages.json
+    and preferred over the embedded library on later startups.
+  DSK-R14: On non-Linux platforms, idle and tray providers report unsupported status
+    and the pet continues running with core behavior.
 use_cases:
   DSK-UC01:
     priority: P1
     story: User leaves the computer and receives sparse biblical warning alerts
-    rules: [DSK-R01, DSK-R02, DSK-R03, DSK-R04, DSK-R05, DSK-R06]
+    rules:
+    - DSK-R01
+    - DSK-R02
+    - DSK-R03
+    - DSK-R04
+    - DSK-R05
+    - DSK-R06
     acceptance:
-      - "Given the system is idle for 59999 milliseconds, when the alert controller updates, then no alert is shown"
-      - "Given the system is idle for 60000 milliseconds, when the alert controller updates, then a random biblical warning becomes visible"
-      - "Given an alert is visible, when system idle time falls below 60000 milliseconds, then the alert hides and the schedule resets"
-      - "Given an alert has been visible for 12 seconds, when the user remains idle, then it hides until the next random interval"
+    - Given the system is idle for 59999 milliseconds, when the alert controller updates,
+      then no alert is shown
+    - Given the system is idle for 60000 milliseconds, when the alert controller updates,
+      then a random biblical warning becomes visible
+    - Given an alert is visible, when system idle time falls below 60000 milliseconds,
+      then the alert hides and the schedule resets
+    - Given an alert has been visible for 12 seconds, when the user remains idle,
+      then it hides until the next random interval
   DSK-UC02:
     priority: P1
     story: User receives alerts from a valid embedded biblical message library
-    rules: [DSK-R07]
+    rules:
+    - DSK-R07
     acceptance:
-      - "Given the embedded library, when startup loads messages, then every entry has unique id text and reference"
-      - "Given the embedded library, when startup loads messages, then it has at least 8 messages and at least half reference Revelation"
-      - "Given invalid message data, when validation runs, then it is rejected and does not replace the active library"
+    - Given the embedded library, when startup loads messages, then every entry has
+      unique id text and reference
+    - Given the embedded library, when startup loads messages, then it has at least
+      8 messages and at least half reference Revelation
+    - Given invalid message data, when validation runs, then it is rejected and does
+      not replace the active library
   DSK-UC03:
     priority: P1
     story: User controls the pet through the Linux tray icon
-    rules: [DSK-R08, DSK-R09, DSK-R10, DSK-R11, DSK-R14]
+    rules:
+    - DSK-R08
+    - DSK-R09
+    - DSK-R10
+    - DSK-R11
+    - DSK-R14
     acceptance:
-      - "Given the tray backend is available, when the menu opens, then it shows download and exit items"
-      - "Given the fixed public URL is empty, when the menu opens, then the download item is visible and disabled"
-      - "Given the tray menu is open, when the user selects Sair, then application termination is requested"
-      - "Given the tray backend is unavailable, when the app starts, then the pet continues without a tray"
+    - Given the tray backend is available, when the menu opens, then it shows download
+      and exit items
+    - Given the fixed public URL is empty, when the menu opens, then the download
+      item is visible and disabled
+    - Given the tray menu is open, when the user selects Sair, then application termination
+      is requested
+    - Given the tray backend is unavailable, when the app starts, then the pet continues
+      without a tray
   DSK-UC04:
     priority: P2
     story: User manually downloads a validated replacement message library
-    rules: [DSK-R12, DSK-R13]
+    rules:
+    - DSK-R12
+    - DSK-R13
     acceptance:
-      - "Given a configured HTTPS URL, when the user selects download, then the client performs one GET with a 5 second timeout"
-      - "Given a valid downloaded library, when validation succeeds, then it is cached and preferred on later startups"
-      - "Given invalid or oversized downloaded data, when validation finishes, then the active library remains unchanged"
-      - "Given a synchronization is already running, when the user selects download again, then the repeated selection is ignored"
+    - Given a configured HTTPS URL, when the user selects download, then the client
+      performs one GET with a 5 second timeout
+    - Given a valid downloaded library, when validation succeeds, then it is cached
+      and preferred on later startups
+    - Given invalid or oversized downloaded data, when validation finishes, then the
+      active library remains unchanged
+    - Given a synchronization is already running, when the user selects download again,
+      then the repeated selection is ignored
 edge_cases:
-  - "GNOME/Mutter idle monitor is unavailable -> DSK-R02b"
-  - "Idle provider is polled twice within one second -> DSK-R02a"
-  - "Fixed public message URL is empty -> DSK-R10"
-  - "Downloaded JSON has duplicate message ids -> DSK-R07a"
-  - "Downloaded JSON is invalid or oversized -> DSK-R07b"
-  - "Cached message file is corrupt -> DSK-R07b"
-  - "Tray backend is unavailable -> DSK-R08"
+- GNOME/Mutter idle monitor is unavailable -> DSK-R02b
+- Idle provider is polled twice within one second -> DSK-R02a
+- Fixed public message URL is empty -> DSK-R10
+- Downloaded JSON has duplicate message ids -> DSK-R07a
+- Downloaded JSON is invalid or oversized -> DSK-R07b
+- Cached message file is corrupt -> DSK-R07b
+- Tray backend is unavailable -> DSK-R08

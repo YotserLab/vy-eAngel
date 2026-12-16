@@ -1,0 +1,156 @@
+domain: companion
+prefix: CMP
+summary: Expressions, direct reactions, autonomous variety and subtle visual effects
+  that make the angel feel alive.
+entities:
+  Expression:
+  - '['
+  - s
+  - t
+  - a
+  - t
+  - e
+  - ','
+  - s
+  - t
+  - a
+  - r
+  - t
+  - e
+  - d
+  - _
+  - t
+  - i
+  - c
+  - k
+  - ','
+  - d
+  - u
+  - r
+  - a
+  - t
+  - i
+  - o
+  - n
+  - ']'
+  Reaction:
+  - '['
+  - t
+  - r
+  - i
+  - g
+  - g
+  - e
+  - r
+  - ','
+  - s
+  - t
+  - a
+  - t
+  - e
+  - ','
+  - s
+  - t
+  - a
+  - r
+  - t
+  - e
+  - d
+  - _
+  - t
+  - i
+  - c
+  - k
+  - ']'
+  CompanionAction:
+  - '['
+  - k
+  - i
+  - n
+  - d
+  - ','
+  - s
+  - t
+  - a
+  - r
+  - t
+  - e
+  - d
+  - _
+  - t
+  - i
+  - c
+  - k
+  - ','
+  - d
+  - u
+  - r
+  - a
+  - t
+  - i
+  - o
+  - n
+  - ']'
+states:
+  Expression: neutral -> blinking | surprised | serious | yawning -> neutral
+  CompanionAction: inactive -> sitting | stretching | observing | gliding | circling
+    -> inactive
+permissions:
+  user:
+  - observe_expression
+  - click_pet
+  - double_click_pet
+  - drag_pet
+rules:
+  CMP-R01: The angel blinks at deterministic random intervals of 180 to 600 updates
+    through an injected random source, and each blink lasts 6 to 10 updates.
+  CMP-R02: When the cursor is within 160 pixels of the angel, eye highlights or pupils
+    bias toward the cursor without moving the pet body.
+  CMP-R03: A single left click on the angel triggers a wave reaction lasting 30 to
+    45 updates unless a drag is active.
+  CMP-R04: While dragged, the angel uses a surprised expression; when released more
+    than 120 pixels above the floor, the wings open prominently during the first 30
+    falling updates.
+  CMP-R05: The pet occasionally performs sitting, stretching or looking-around actions
+    at sparse deterministic random intervals through an injected random source, without
+    replacing the core movement states.
+  CMP-R06: Flight occasionally varies through bounded gliding or small circling motions
+    while preserving the speed and boundary rules of the core flying state.
+  CMP-R07: Halo pulses, wing particles or alert glow effects are subtle procedural
+    vector effects, use no external assets and never obscure the face or biblical
+    message.
+use_cases:
+  CMP-UC01:
+    priority: P1
+    story: User sees the angel react expressively to presence and mouse interaction
+    rules:
+    - CMP-R01
+    - CMP-R02
+    - CMP-R03
+    - CMP-R04
+    - CMP-R07
+    acceptance:
+    - Given enough updates pass, when the blink timer expires, then the eyes close
+      briefly and reopen
+    - Given the cursor approaches the angel, when rendering occurs, then the gaze
+      biases toward the cursor
+    - Given the user clicks the angel, when no drag is active, then a bounded wave
+      reaction appears
+    - Given the user drags and releases the angel high above the floor, when falling
+      starts, then the surprised reaction and opened wings appear
+  CMP-UC02:
+    priority: P1
+    story: User observes varied autonomous companion behavior instead of a repetitive
+      cycle
+    rules:
+    - CMP-R05
+    - CMP-R06
+    acceptance:
+    - Given long observation, when sparse action timers expire, then sitting stretching
+      or looking-around actions appear without breaking movement rules
+    - Given a gliding or circling variation, when boundaries are reached, then the
+      existing collision rules still apply
+edge_cases:
+- Cursor leaves the 160 pixel gaze area -> CMP-R02
+- Click begins a drag instead of a simple click -> CMP-R03
+- Visual effect would overlap the balloon or face -> CMP-R07

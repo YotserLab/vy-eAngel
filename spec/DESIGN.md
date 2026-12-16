@@ -1,6 +1,6 @@
 # Design (generated; do not edit)
 
-> Desktop pet for a Linux user who wants a lightweight original angel companion inspired by eSheep with vigilance alerts and tray integration.  (size S)
+> Desktop pet for a Linux user who wants a lightweight original angel companion inspired by eSheep with vigilance alerts and tray integration.  (size M)
 
 ## Architecture
 
@@ -40,6 +40,10 @@
 - `internal/tray/tray_linux.go`
 - `internal/tray/tray_stub.go`
 - `internal/tray/tray_test.go`
+- `internal/config/config.go`
+- `internal/audio/audio.go`
+- `internal/window/perch.go`
+- `packaging/vy-eangel.desktop`
 
 **External systems:**
 
@@ -106,6 +110,50 @@ Fields: download_enabled: boolean whether manual synchronization can be selected
 
 Fields: source: enum embedded cache downloaded, version: integer schema version currently fixed to 1, messages: list of validated Message entries
 
+### Reaction
+
+Fields: trigger: enum click drag release, state: enum inactive active, started_tick: integer behavior tick
+
+### CompanionAction
+
+Fields: kind: enum sitting stretching observing gliding circling, started_tick: integer behavior tick, duration: integer duration in updates
+
+### MessageTheme
+
+Fields: id: canonical theme identifier, label: user-visible theme label
+
+### AlertPage
+
+Fields: message_id: source message identifier, page_index: zero-based page number, text: page text up to 160 characters
+
+### QuietHours
+
+Fields: enabled: boolean whether suppression is active, start: local time when quiet period begins, end: local time when quiet period ends
+
+### AlertFilter
+
+Fields: theme: selected canonical theme or all, translation_mode: paraphrase or reference-focused display mode
+
+### AppConfig
+
+Fields: alerts_enabled: boolean whether idle alerts are enabled, idle_threshold_ms: integer 30000 60000 or 120000, frequency: enum sparse normal frequent, quiet_hours: configured quiet period, theme_filter: selected alert filter, sound_enabled: boolean default false, monitor: selected monitor index
+
+### AudioSettings
+
+Fields: enabled: boolean default false, volume: number from 0 to 1
+
+### MonitorSelection
+
+Fields: index: selected monitor index, primary: fallback monitor indicator
+
+### WindowPerch
+
+Fields: window_id: platform window identifier, x: horizontal geometry, y: vertical geometry, width: window width in pixels
+
+### Expression
+
+Fields: state: enum neutral blinking surprised serious yawning, started_tick: integer behavior tick when expression started, duration: integer duration in updates
+
 
 ## Data Flows
 
@@ -143,6 +191,9 @@ Fields: source: enum embedded cache downloaded, version: integer schema version 
 - `message-library`: embedded or cached JSON messages -> validation -> active library -> DSK-R07
 - `tray-menu`: Linux tray icon -> download disabled state and exit request -> DSK-R08, DSK-R09, DSK-R10, DSK-R11
 - `message-sync`: manual HTTPS download -> validation -> cache -> active library -> DSK-R12, DSK-R13
+- `companion-reactions`: cursor and mouse input -> deterministic expression/reaction overlay -> CMP-R01, CMP-R02, CMP-R03, CMP-R04, CMP-R07
+- `alert-customization`: validated message themes and configuration -> filtered paginated alerts -> ALT-R01, ALT-R02, ALT-R03, ALT-R04, ALT-R05, ALT-R06
+- `desktop-integration`: persistent config -> tray controls platform backends packaging and window interaction -> INT-R01, INT-R02, INT-R03, INT-R04, INT-R05, INT-R06, INT-R07, INT-R08, INT-R09, INT-R10, INT-R11
 
 ## Error Handling
 

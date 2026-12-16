@@ -1,89 +1,381 @@
 T01:
   status: done
-  title: "Set up Go module with pinned Ebitengine dependency"
-  decisions: [D01, D02, D03, D04, D05]
-  files: [go.mod, go.sum]
+  title: Set up Go module with pinned Ebitengine dependency
+  decisions:
+  - D01
+  - D02
+  - D03
+  - D04
+  - D05
+  files:
+  - go.mod
+  - go.sum
 T02:
   status: done
-  title: "Build validated in-memory angel sprites"
+  title: Build validated in-memory angel sprites
   story: PET-UC01
-  rules: [PET-R10, PET-R11]
-  depends_on: [T01]
-  files: [internal/pet/sprite.go, internal/pet/sprite_test.go]
+  rules:
+  - PET-R10
+  - PET-R11
+  depends_on:
+  - T01
+  files:
+  - internal/pet/sprite.go
+  - internal/pet/sprite_test.go
 T03:
   status: done
-  title: "Implement deterministic flying movement and edge collision"
+  title: Implement deterministic flying movement and edge collision
   story: PET-UC01
-  rules: [PET-R01, PET-R02, PET-R09]
-  depends_on: [T02]
-  files: [internal/pet/model.go, internal/pet/model_test.go]
+  rules:
+  - PET-R01
+  - PET-R02
+  - PET-R09
+  depends_on:
+  - T02
+  files:
+  - internal/pet/model.go
+  - internal/pet/model_test.go
 T04:
   status: done
-  title: "Implement falling walking and sleeping behavior"
+  title: Implement falling walking and sleeping behavior
   story: PET-UC03
-  rules: [PET-R03, PET-R04, PET-R05]
-  depends_on: [T03]
-  files: [internal/pet/model.go, internal/pet/model_test.go]
+  rules:
+  - PET-R03
+  - PET-R04
+  - PET-R05
+  depends_on:
+  - T03
+  files:
+  - internal/pet/model.go
+  - internal/pet/model_test.go
 T05:
   status: done
-  title: "Implement drag release close interaction and compositor fallback"
+  title: Implement drag release close interaction and compositor fallback
   story: PET-UC02
-  rules: [PET-R06, PET-R07, PET-R12]
-  depends_on: [T04]
-  files: [internal/pet/model.go, internal/pet/model_test.go, internal/pet/game.go, internal/pet/game_test.go, main.go]
+  rules:
+  - PET-R06
+  - PET-R07
+  - PET-R12
+  depends_on:
+  - T04
+  files:
+  - internal/pet/model.go
+  - internal/pet/model_test.go
+  - internal/pet/game.go
+  - internal/pet/game_test.go
+  - main.go
 T06:
   status: done
-  title: "Implement right-click exit and final Ebiten integration"
+  title: Implement right-click exit and final Ebiten integration
   story: PET-UC04
-  rules: [PET-R08]
-  depends_on: [T05]
-  files: [internal/pet/game.go, main.go]
+  rules:
+  - PET-R08
+  depends_on:
+  - T05
+  files:
+  - internal/pet/game.go
+  - main.go
 T07:
   status: done
-  title: "Implement autonomous flight falling cycle and cruising ascent"
+  title: Implement autonomous flight falling cycle and cruising ascent
   story: PET-UC03
-  rules: [PET-R13, PET-R14]
-  depends_on: [T06]
-  files: [internal/pet/model.go, internal/pet/model_test.go]
+  rules:
+  - PET-R13
+  - PET-R14
+  depends_on:
+  - T06
+  files:
+  - internal/pet/model.go
+  - internal/pet/model_test.go
 T08:
   status: done
-  title: "Replace pixel sprites with deterministic chibi vector rendering"
+  title: Replace pixel sprites with deterministic chibi vector rendering
   story: PET-UC05
-  rules: [PET-R10, PET-R10a, PET-R10b, PET-R10c, PET-R11, PET-R15, PET-R15a, PET-R15b]
-  depends_on: [T07]
-  files: [internal/pet/render.go, internal/pet/render_test.go, internal/pet/game.go, internal/pet/game_test.go, internal/pet/model.go, internal/pet/model_test.go]
+  rules:
+  - PET-R10
+  - PET-R10a
+  - PET-R10b
+  - PET-R10c
+  - PET-R11
+  - PET-R15
+  - PET-R15a
+  - PET-R15b
+  depends_on:
+  - T07
+  files:
+  - internal/pet/render.go
+  - internal/pet/render_test.go
+  - internal/pet/game.go
+  - internal/pet/game_test.go
+  - internal/pet/model.go
+  - internal/pet/model_test.go
 T09:
   status: done
-  title: "Implement GNOME Mutter idle monitoring with safe fallback"
+  title: Implement GNOME Mutter idle monitoring with safe fallback
   story: DSK-UC01
-  rules: [DSK-R01, DSK-R02, DSK-R02a, DSK-R02b]
-  depends_on: [T08]
-  files: [internal/desktop/idle.go, internal/desktop/idle_test.go, internal/desktop/idle_mutter_linux.go, internal/desktop/idle_stub.go, go.mod, go.sum]
+  rules:
+  - DSK-R01
+  - DSK-R02
+  - DSK-R02a
+  - DSK-R02b
+  depends_on:
+  - T08
+  files:
+  - internal/desktop/idle.go
+  - internal/desktop/idle_test.go
+  - internal/desktop/idle_mutter_linux.go
+  - internal/desktop/idle_stub.go
+  - go.mod
+  - go.sum
 T10:
   status: done
-  title: "Implement embedded validated biblical message library"
+  title: Implement embedded validated biblical message library
   story: DSK-UC02
-  rules: [DSK-R07, DSK-R07a, DSK-R07b, DSK-R07c]
-  depends_on: [T09]
-  files: [internal/messages/messages.go, internal/messages/messages.json, internal/messages/messages_test.go]
+  rules:
+  - DSK-R07
+  - DSK-R07a
+  - DSK-R07b
+  - DSK-R07c
+  depends_on:
+  - T09
+  files:
+  - internal/messages/messages.go
+  - internal/messages/messages.json
+  - internal/messages/messages_test.go
 T11:
   status: done
-  title: "Implement alert scheduler and trumpet balloon integration"
+  title: Implement alert scheduler and trumpet balloon integration
   story: DSK-UC01
-  rules: [DSK-R03, DSK-R04, DSK-R05, DSK-R06]
-  depends_on: [T10]
-  files: [internal/desktop/alert.go, internal/desktop/alert_test.go, internal/pet/render.go, internal/pet/game.go, internal/pet/game_test.go, main.go]
+  rules:
+  - DSK-R03
+  - DSK-R04
+  - DSK-R05
+  - DSK-R06
+  depends_on:
+  - T10
+  files:
+  - internal/desktop/alert.go
+  - internal/desktop/alert_test.go
+  - internal/pet/render.go
+  - internal/pet/game.go
+  - internal/pet/game_test.go
+  - main.go
 T12:
   status: done
-  title: "Implement Linux tray icon with disabled download item and exit"
+  title: Implement Linux tray icon with disabled download item and exit
   story: DSK-UC03
-  rules: [DSK-R08, DSK-R09, DSK-R10, DSK-R11, DSK-R14]
-  depends_on: [T11]
-  files: [internal/tray/tray.go, internal/tray/tray_linux.go, internal/tray/tray_stub.go, internal/tray/tray_test.go, main.go, go.mod, go.sum]
+  rules:
+  - DSK-R08
+  - DSK-R09
+  - DSK-R10
+  - DSK-R11
+  - DSK-R14
+  depends_on:
+  - T11
+  files:
+  - internal/tray/tray.go
+  - internal/tray/tray_linux.go
+  - internal/tray/tray_stub.go
+  - internal/tray/tray_test.go
+  - main.go
+  - go.mod
+  - go.sum
 T13:
   status: done
-  title: "Implement manual message sync client and validated cache"
+  title: Implement manual message sync client and validated cache
   story: DSK-UC04
-  rules: [DSK-R12, DSK-R12a, DSK-R12b, DSK-R12c, DSK-R12d, DSK-R13]
-  depends_on: [T12]
-  files: [internal/messages/sync.go, internal/messages/sync_test.go, internal/messages/cache.go, internal/messages/cache_test.go, internal/tray/tray.go, internal/tray/tray_test.go]
+  rules:
+  - DSK-R12
+  - DSK-R12a
+  - DSK-R12b
+  - DSK-R12c
+  - DSK-R12d
+  - DSK-R13
+  depends_on:
+  - T12
+  files:
+  - internal/messages/sync.go
+  - internal/messages/sync_test.go
+  - internal/messages/cache.go
+  - internal/messages/cache_test.go
+  - internal/tray/tray.go
+  - internal/tray/tray_test.go
+T14:
+  status: todo
+  title: Implement blinking cursor gaze and subtle vector effects
+  story: CMP-UC01
+  rules:
+  - CMP-R01
+  - CMP-R02
+  - CMP-R07
+  depends_on:
+  - T08
+  files:
+  - internal/pet/render.go
+  - internal/pet/render_test.go
+  - internal/pet/game.go
+  - internal/pet/game_test.go
+T15:
+  status: todo
+  title: Implement click wave drag surprise and release reactions
+  story: CMP-UC01
+  rules:
+  - CMP-R03
+  - CMP-R04
+  depends_on:
+  - T14
+  files:
+  - internal/pet/game.go
+  - internal/pet/game_test.go
+  - internal/pet/render.go
+  - internal/pet/render_test.go
+T16:
+  status: todo
+  title: Implement sparse autonomous actions and flight variations
+  story: CMP-UC02
+  rules:
+  - CMP-R05
+  - CMP-R06
+  depends_on:
+  - T15
+  files:
+  - internal/pet/model.go
+  - internal/pet/model_test.go
+  - internal/pet/render.go
+  - internal/pet/render_test.go
+T17:
+  status: todo
+  title: Extend message schema with themes and paginated long alerts
+  story: ALT-UC01
+  rules:
+  - ALT-R01
+  - ALT-R03
+  - ALT-R04
+  depends_on:
+  - T16
+  files:
+  - internal/messages/messages.go
+  - internal/messages/messages.json
+  - internal/messages/messages_test.go
+  - internal/pet/render.go
+  - internal/pet/render_test.go
+T18:
+  status: todo
+  title: Implement alert theme filtering quiet hours and reference copying
+  story: ALT-UC02
+  rules:
+  - ALT-R02
+  - ALT-R05
+  - ALT-R06
+  depends_on:
+  - T17
+  files:
+  - internal/desktop/alert.go
+  - internal/desktop/alert_test.go
+  - internal/tray/tray.go
+  - internal/tray/tray_test.go
+T19:
+  status: todo
+  title: Implement validated persistent application configuration
+  story: INT-UC01
+  rules:
+  - INT-R01
+  depends_on:
+  - T17
+  files:
+  - internal/config/config.go
+  - internal/config/config_test.go
+  - main.go
+T20:
+  status: todo
+  title: Implement tray settings and immediate alert preview
+  story: INT-UC01
+  rules:
+  - INT-R02
+  - INT-R03
+  depends_on:
+  - T19
+  files:
+  - internal/tray/tray.go
+  - internal/tray/tray_linux.go
+  - internal/tray/tray_test.go
+  - internal/desktop/alert.go
+  - internal/desktop/alert_test.go
+  - main.go
+T21:
+  status: todo
+  title: Implement optional embedded trumpet alert audio
+  story: INT-UC02
+  rules:
+  - INT-R04
+  - INT-R05
+  depends_on:
+  - T20
+  files:
+  - internal/audio/audio.go
+  - internal/audio/audio_test.go
+  - internal/desktop/alert.go
+  - main.go
+  - go.mod
+  - go.sum
+T22:
+  status: todo
+  title: Implement fallback idle providers and monitor selection
+  story: INT-UC03
+  rules:
+  - INT-R06
+  - INT-R07
+  depends_on:
+  - T20
+  files:
+  - internal/desktop/idle.go
+  - internal/desktop/idle_test.go
+  - internal/desktop/idle_x11_linux.go
+  - internal/pet/game.go
+  - internal/pet/game_test.go
+  - main.go
+T23:
+  status: todo
+  title: Add Linux desktop packaging icon and optional autostart
+  story: INT-UC03
+  rules:
+  - INT-R08
+  depends_on:
+  - T22
+  files:
+  - packaging/vy-eangel.desktop
+  - packaging/icon.png
+  - internal/config/autostart_linux.go
+  - internal/config/autostart_test.go
+T24:
+  status: todo
+  title: Implement X11 window geometry perching
+  story: INT-UC04
+  rules:
+  - INT-R09
+  - INT-R10
+  depends_on:
+  - T23
+  files:
+  - internal/window/perch.go
+  - internal/window/perch_test.go
+  - internal/window/x11_linux.go
+  - internal/window/stub.go
+  - internal/pet/model.go
+  - internal/pet/game.go
+  - main.go
+  - go.mod
+  - go.sum
+T25:
+  status: todo
+  title: Add experimental Wayland window interaction backend abstraction
+  story: INT-UC04
+  rules:
+  - INT-R11
+  depends_on:
+  - T24
+  files:
+  - internal/window/wayland.go
+  - internal/window/wayland_test.go
+  - internal/window/stub.go
+  - main.go

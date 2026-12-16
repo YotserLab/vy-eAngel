@@ -1,0 +1,146 @@
+domain: alerts
+prefix: ALT
+summary: Configurable biblical alert content, presentation, filtering, quiet periods
+  and reference access.
+entities:
+  MessageTheme:
+  - '['
+  - i
+  - d
+  - ','
+  - l
+  - a
+  - b
+  - e
+  - l
+  - ']'
+  AlertPage:
+  - '['
+  - m
+  - e
+  - s
+  - s
+  - a
+  - g
+  - e
+  - _
+  - i
+  - d
+  - ','
+  - p
+  - a
+  - g
+  - e
+  - _
+  - i
+  - n
+  - d
+  - e
+  - x
+  - ','
+  - t
+  - e
+  - x
+  - t
+  - ']'
+  QuietHours:
+  - '['
+  - e
+  - n
+  - a
+  - b
+  - l
+  - e
+  - d
+  - ','
+  - s
+  - t
+  - a
+  - r
+  - t
+  - ','
+  - e
+  - n
+  - d
+  - ']'
+  AlertFilter:
+  - '['
+  - t
+  - h
+  - e
+  - m
+  - e
+  - ','
+  - t
+  - r
+  - a
+  - n
+  - s
+  - l
+  - a
+  - t
+  - i
+  - o
+  - n
+  - _
+  - m
+  - o
+  - d
+  - e
+  - ']'
+states:
+  AlertPage: first -> next -> last
+  AlertFilter: all -> themed -> revelation-only -> all
+permissions:
+  user:
+  - configure_alert_filter
+  - configure_quiet_hours
+  - copy_reference
+  - test_alert
+rules:
+  ALT-R01: Message libraries support an optional theme field with the canonical themes
+    vigilance, repentance, hope, preparation and fidelity; missing themes are treated
+    as vigilance.
+  ALT-R02: The user can filter alerts by all themes, Revelation-only or one canonical
+    theme, and invalid stored filters fall back to all themes.
+  ALT-R03: Message text may be up to 500 characters after the DSK-R07 schema change,
+    and rendering splits long messages into deterministic pages of at most 160 characters.
+  ALT-R04: While a multi-page alert is visible, advancing or automatic paging preserves
+    the biblical reference on every page.
+  ALT-R05: User-configured quiet hours suppress new alerts; any visible alert hides
+    when quiet hours begin and the schedule resets when they end.
+  ALT-R06: The user can copy the current alert reference through a tray action; when
+    no alert is visible the action is disabled.
+use_cases:
+  ALT-UC01:
+    priority: P1
+    story: User receives biblical alerts with themed and readable long-form content
+    rules:
+    - ALT-R01
+    - ALT-R03
+    - ALT-R04
+    acceptance:
+    - Given a message has no theme, when it is loaded, then it is treated as vigilance
+    - Given a valid message longer than 160 characters, when it is rendered, then
+      it is split into deterministic readable pages
+    - Given any page of a long alert, when it is visible, then the biblical reference
+      remains visible
+  ALT-UC02:
+    priority: P2
+    story: User controls when and which biblical alerts appear
+    rules:
+    - ALT-R02
+    - ALT-R05
+    - ALT-R06
+    acceptance:
+    - Given a theme filter is configured, when an alert is selected, then only matching
+      messages are eligible
+    - Given quiet hours begin, when an alert is visible, then it hides and no new
+      alert starts
+    - Given an alert is visible, when the user chooses copy reference in the tray,
+      then the reference is copied
+edge_cases:
+- Stored theme filter is unknown -> ALT-R02
+- Message has exactly 160 characters -> ALT-R03
+- Quiet hours cross midnight -> ALT-R05
+- No alert is visible -> ALT-R06

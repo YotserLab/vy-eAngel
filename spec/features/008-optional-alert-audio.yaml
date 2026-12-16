@@ -1,0 +1,13 @@
+feature: 008-optional-alert-audio
+status: draft
+summary: Add embedded disabled-by-default short trumpet audio with configurable volume
+  for newly visible alerts.
+adds:
+- INT-R04
+- INT-R05
+changes: []
+removes: []
+use_cases:
+- INT-UC02
+tasks:
+- T21

@@ -1,0 +1,20 @@
+feature: 006-alert-content-customization
+status: draft
+summary: Add message themes, long-message pagination, theme filters, quiet hours and
+  reference copying.
+adds:
+- ALT-R01
+- ALT-R02
+- ALT-R03
+- ALT-R04
+- ALT-R05
+- ALT-R06
+changes:
+- DSK-R07a
+removes: []
+use_cases:
+- ALT-UC01
+- ALT-UC02
+tasks:
+- T17
+- T18

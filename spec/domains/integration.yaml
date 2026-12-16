@@ -1,0 +1,252 @@
+domain: integration
+prefix: INT
+summary: Desktop configuration, optional audio, platform backends, packaging and future
+  window interaction.
+entities:
+  AppConfig:
+  - '['
+  - a
+  - l
+  - e
+  - r
+  - t
+  - s
+  - _
+  - e
+  - n
+  - a
+  - b
+  - l
+  - e
+  - d
+  - ','
+  - i
+  - d
+  - l
+  - e
+  - _
+  - t
+  - h
+  - r
+  - e
+  - s
+  - h
+  - o
+  - l
+  - d
+  - _
+  - m
+  - s
+  - ','
+  - f
+  - r
+  - e
+  - q
+  - u
+  - e
+  - n
+  - c
+  - y
+  - ','
+  - q
+  - u
+  - i
+  - e
+  - t
+  - _
+  - h
+  - o
+  - u
+  - r
+  - s
+  - ','
+  - t
+  - h
+  - e
+  - m
+  - e
+  - _
+  - f
+  - i
+  - l
+  - t
+  - e
+  - r
+  - ','
+  - s
+  - o
+  - u
+  - n
+  - d
+  - _
+  - e
+  - n
+  - a
+  - b
+  - l
+  - e
+  - d
+  - ','
+  - m
+  - o
+  - n
+  - i
+  - t
+  - o
+  - r
+  - ']'
+  AudioSettings:
+  - '['
+  - e
+  - n
+  - a
+  - b
+  - l
+  - e
+  - d
+  - ','
+  - v
+  - o
+  - l
+  - u
+  - m
+  - e
+  - ']'
+  MonitorSelection:
+  - '['
+  - i
+  - n
+  - d
+  - e
+  - x
+  - ','
+  - p
+  - r
+  - i
+  - m
+  - a
+  - r
+  - y
+  - ']'
+  WindowPerch:
+  - '['
+  - w
+  - i
+  - n
+  - d
+  - o
+  - w
+  - _
+  - i
+  - d
+  - ','
+  - x
+  - ','
+  - y
+  - ','
+  - w
+  - i
+  - d
+  - t
+  - h
+  - ']'
+states:
+  AppConfig: default -> user-configured
+  AudioSettings: disabled -> enabled -> disabled
+  WindowPerch: none -> perched -> released
+permissions:
+  user:
+  - configure_pet
+  - test_alert
+  - toggle_sound
+  - select_monitor
+  - install_autostart
+rules:
+  INT-R01: Application configuration is stored as validated JSON at os.UserConfigDir()/vy-eangel/config.json;
+    corrupt or invalid configuration falls back to documented defaults.
+  INT-R02: The tray exposes controls to enable or disable alerts, select idle thresholds
+    of 30, 60 or 120 seconds and select sparse, normal or frequent recurrence without
+    duplicating the existing download and exit actions.
+  INT-R03: The tray contains a test alert action that immediately previews the current
+    alert configuration without waiting for real idle time.
+  INT-R04: Alert audio is disabled by default, uses embedded or generated audio data
+    rather than external asset files and never plays when alerts are disabled.
+  INT-R05: When alert audio is enabled, a short trumpet cue plays once per newly visible
+    alert at the configured volume and does not repeat continuously.
+  INT-R06: Linux idle monitoring supports a fallback X11/XScreenSaver or KDE-compatible
+    provider when GNOME/Mutter is unavailable, while preserving the one-second polling
+    and safe-degradation rules.
+  INT-R07: The user can select the monitor on which the pet appears; invalid or disconnected
+    monitor selections fall back to the primary monitor.
+  INT-R08: Linux packaging provides a desktop entry and application icon, with optional
+    user-controlled autostart disabled by default.
+  INT-R09: On X11, the pet may enumerate top-level window geometry only for positioning
+    and perching, without reading window contents, input or secrets.
+  INT-R10: On X11, perched behavior keeps the pet attached to a suitable window top
+    within bounded error and releases to falling when the geometry becomes unavailable
+    or invalid.
+  INT-R11: Wayland window interaction is implemented only behind compositor-specific
+    experimental backends and otherwise reports unsupported while preserving core
+    pet behavior.
+use_cases:
+  INT-UC01:
+    priority: P1
+    story: User configures and tests the pet through persistent tray-accessible settings
+    rules:
+    - INT-R01
+    - INT-R02
+    - INT-R03
+    acceptance:
+    - Given no configuration file, when the app starts, then documented defaults are
+      used
+    - Given corrupt configuration JSON, when the app starts, then defaults are used
+      without crashing
+    - Given the tray settings, when the user changes alert frequency, then subsequent
+      scheduling uses the new value
+    - Given the tray test action, when selected, then an alert preview appears immediately
+  INT-UC02:
+    priority: P2
+    story: User optionally enables restrained audio feedback
+    rules:
+    - INT-R04
+    - INT-R05
+    acceptance:
+    - Given default configuration, when an alert appears, then no audio plays
+    - Given audio is enabled, when a new alert appears, then one short trumpet cue
+      plays at configured volume
+  INT-UC03:
+    priority: P2
+    story: User runs the pet reliably across Linux desktop setups
+    rules:
+    - INT-R06
+    - INT-R07
+    - INT-R08
+    acceptance:
+    - Given GNOME/Mutter is unavailable but a supported fallback exists, when idle
+      is queried, then the fallback provides idle time
+    - Given a disconnected selected monitor, when the app starts, then it falls back
+      to the primary monitor
+    - Given installation packaging, when installed, then a desktop entry and icon
+      are present while autostart remains disabled by default
+  INT-UC04:
+    priority: P3
+    story: User sees the angel perch on application windows where the platform safely
+      supports it
+    rules:
+    - INT-R09
+    - INT-R10
+    - INT-R11
+    acceptance:
+    - Given X11 window geometry is available, when the pet perches, then only geometry
+      metadata is used
+    - Given the perch window geometry becomes invalid, when the next update runs,
+      then the pet releases to falling
+    - Given unsupported Wayland, when window interaction is requested, then the backend
+      reports unsupported and the core pet continues
+edge_cases:
+- Configuration file contains unknown values -> INT-R01
+- Tray backend is unavailable -> INT-R02
+- Audio device fails -> INT-R05
+- Selected monitor disconnects -> INT-R07
+- Perch window closes -> INT-R10
+- Unsupported Wayland compositor -> INT-R11

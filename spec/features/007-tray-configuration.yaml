@@ -1,0 +1,18 @@
+feature: 007-tray-configuration
+status: draft
+summary: Add persistent configuration, tray alert controls, frequency and threshold
+  settings, and an immediate test alert action.
+adds:
+- INT-R01
+- INT-R02
+- INT-R03
+changes:
+- DSK-R03
+- DSK-R05
+- DSK-R09
+removes: []
+use_cases:
+- INT-UC01
+tasks:
+- T19
+- T20

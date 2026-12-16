@@ -1,0 +1,13 @@
+feature: 005-autonomous-companion-variation
+status: draft
+summary: Add sparse sitting stretching looking-around actions plus bounded gliding
+  and circling flight variation.
+adds:
+- CMP-R05
+- CMP-R06
+changes: []
+removes: []
+use_cases:
+- CMP-UC02
+tasks:
+- T16

@@ -1,0 +1,17 @@
+feature: 004-companion-expressions-interactions
+status: draft
+summary: Add blinking, cursor gaze, click wave, drag surprise, release reactions and
+  subtle procedural visual effects.
+adds:
+- CMP-R01
+- CMP-R02
+- CMP-R03
+- CMP-R04
+- CMP-R07
+changes: []
+removes: []
+use_cases:
+- CMP-UC01
+tasks:
+- T14
+- T15
