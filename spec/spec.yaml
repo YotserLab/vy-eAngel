@@ -1,22 +1,27 @@
 spec_version: 3
 size: S
-vision: Desktop pet for a Linux user who wants a lightweight original angel companion inspired by eSheep.
+vision: Desktop pet for a Linux user who wants a lightweight original angel companion inspired by eSheep with vigilance alerts and tray integration.
 users:
   user: Person running the pet on a local graphical desktop
 scope:
   - animated angel desktop pet
   - autonomous flying falling walking and sleeping behavior
   - mouse dragging and right-click exit
-  - in-memory pixel-art sprites
+  - procedural chibi vector angel rendering
+  - GNOME/Mutter idle detection on Linux
+  - biblical warning balloon alerts with trumpet pose
+  - Linux tray icon with download option and exit
+  - manual HTTPS message synchronization architecture
 out_of_scope:
   - walking on real third-party application windows
   - X11 window enumeration
   - Wayland layer-shell integration
   - sound effects
-  - network synchronization
   - external sprite packs
   - user accounts or multiplayer
-domains: [pet]
+  - automatic or background message synchronization
+  - validated Windows or macOS idle and tray backends
+domains: [pet, desktop]
 non_functional:
   NF01: The application targets the Ebitengine default update cadence of 60 updates per second.
   NF02: Runtime dependencies are pinned through go.mod and go.sum, and dependency vulnerability scanning is part of completion verification.
@@ -24,12 +29,15 @@ non_functional:
 constraints:
   team: "1 developer"
   budget_monthly: "R$ 0"
-  infra_allowed: [local-linux-desktop]
+  infra_allowed: [local-linux-desktop, public-message-download]
   infra_forbidden: [network-services, cloud-infrastructure]
 assumptions:
   A01: Single-user local desktop application with no login.
   A02: The Wayland compositor may ignore window positioning or always-on-top requests.
   A03: Version 1 does not interact with windows owned by other applications.
+  A04: Linux implementation is validated only on GNOME/Mutter; Windows and macOS idle and tray backends are out of scope for this increment.
+  A05: The fixed public message URL is not defined yet, so the tray download item remains visibly disabled until a future spec change configures it.
+  A06: The initial embedded biblical message library is written in pt-BR because the requesting user interacts in Portuguese.
 open_questions: []
 discarded_packs:
   ui: "web-oriented form and session checklist does not fit this desktop pet"

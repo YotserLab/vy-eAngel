@@ -1,6 +1,6 @@
 domain: pet
 prefix: PET
-summary: Autonomous behavior, rendering and user interaction of the angel desktop pet.
+summary: Autonomous behavior, vector rendering and direct user interaction of the angel desktop pet.
 entities:
   Pet: [x, y, vx, vy, state, tick]
 states:
@@ -17,11 +17,21 @@ rules:
   PET-R07: When a drag ends, the pet transitions to falling if above the floor or walking if already at the floor.
   PET-R08: Pressing the right mouse button closes the application.
   PET-R09: The rendered sprite faces the horizontal movement direction; negative horizontal velocity mirrors the sprite.
-  PET-R10: Every sprite definition has exactly 16 rows of 16 characters and uses only defined palette colors or transparency.
-  PET-R11: Runtime uses no network access and no external image asset files.
-  PET-R12: If window positioning or always-on-top is unsupported by the compositor, the application continues running and animating the sprite instead of crashing, even when desktop movement is ignored.
+  PET-R10:
+    summary: Procedural angel scenes are deterministic and bounded to their declared transparent canvases
+    parts:
+      PET-R10a: The same pet state, tick, movement direction and alert flag produce the same vector scene graph.
+      PET-R10b: The normal vector scene fits within a 96 by 112 pixel transparent canvas.
+      PET-R10c: The alert vector scene fits within a 260 by 200 pixel transparent canvas.
+  PET-R11: Application graphical rendering uses no external image or font asset files at runtime.
+  PET-R12: If window positioning, resizing or always-on-top is unsupported by the compositor, the application continues running and animating the sprite instead of crashing, even when desktop movement is ignored.
   PET-R13: In the flying state, the pet transitions to falling after 180 to 420 updates through an injected random source.
   PET-R14: When flying begins below the cruising altitude of 140 pixels above the floor, the flight base rises 2 pixels per update until reaching that altitude.
+  PET-R15:
+    summary: Chibi normal and alert scenes are visually distinct and keep the biblical balloon unobstructed
+    parts:
+      PET-R15a: Normal rendering includes a halo, rounded wings, oversized head, simple robe and direction-aware face.
+      PET-R15b: Alert rendering includes a recognizable trumpet and positions the message balloon in a top area that does not overlap the angel face, halo or trumpet.
 use_cases:
   PET-UC01:
     priority: P1
@@ -54,8 +64,16 @@ use_cases:
     rules: [PET-R08]
     acceptance:
       - "Given the angel is visible, when the user presses the right mouse button, then the application exits"
+  PET-UC05:
+    priority: P1
+    story: User sees a soft chibi 2D angel instead of blocky pixel art
+    rules: [PET-R10, PET-R11, PET-R15]
+    acceptance:
+      - "Given the same behavior state and tick, when the scene is built twice, then both vector scene graphs are identical"
+      - "Given normal rendering, when the scene is measured, then it fits the 96 by 112 transparent canvas"
+      - "Given alert rendering, when the scene is built, then it contains a trumpet and an unobstructed top balloon"
 edge_cases:
   - "Pet starts exactly at a horizontal boundary -> PET-R02"
   - "Drag ends while the pet is already at the floor -> PET-R07"
-  - "Compositor rejects floating or positioning requests -> PET-R12"
-  - "Sprite contains unknown palette character -> PET-R10"
+  - "Compositor rejects floating positioning or resize requests -> PET-R12"
+  - "Vector scene graph exceeds its declared canvas -> PET-R10"
