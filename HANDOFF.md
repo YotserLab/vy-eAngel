@@ -54,7 +54,7 @@ uv run /var/home/can/.var/app/ai.devin.Desktop/config/devin/skills/vy-spec/scrip
 ## Possible next steps
 
 - Configure the fixed public HTTPS message URL, then enable the tray download item.
-- Investigate the runtime startup error `gamepad: InotifyInit1 failed: too many open files` seen on the host.
+- If `gamepad: InotifyInit1 failed: too many open files` reappears, treat it as host inotify exhaustion: close inotify-heavy IDE/language-server processes or raise `fs.inotify.max_user_instances` with administrator privileges.
 - Evaluate non-GNOME idle backends.
 - Evaluate an X11 backend for real interaction with application windows.
 - Evaluate compositor-specific Wayland overlay backends separately.
