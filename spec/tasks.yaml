@@ -244,7 +244,7 @@ T16:
   - internal/pet/render.go
   - internal/pet/render_test.go
 T17:
-  status: todo
+  status: done
   title: Extend message schema with themes and paginated long alerts
   story: ALT-UC01
   rules:
@@ -260,7 +260,7 @@ T17:
   - internal/pet/render.go
   - internal/pet/render_test.go
 T18:
-  status: todo
+  status: done
   title: Implement alert theme filtering quiet hours and reference copying
   story: ALT-UC02
   rules:
@@ -275,7 +275,7 @@ T18:
   - internal/tray/tray.go
   - internal/tray/tray_test.go
 T19:
-  status: todo
+  status: done
   title: Implement validated persistent application configuration
   story: INT-UC01
   rules:
@@ -287,7 +287,7 @@ T19:
   - internal/config/config_test.go
   - main.go
 T20:
-  status: todo
+  status: done
   title: Implement tray settings and immediate alert preview
   story: INT-UC01
   rules:
@@ -303,7 +303,7 @@ T20:
   - internal/desktop/alert_test.go
   - main.go
 T21:
-  status: todo
+  status: done
   title: Implement optional embedded trumpet alert audio
   story: INT-UC02
   rules:
@@ -319,7 +319,7 @@ T21:
   - go.mod
   - go.sum
 T22:
-  status: todo
+  status: done
   title: Implement fallback idle providers and monitor selection
   story: INT-UC03
   rules:
@@ -335,7 +335,7 @@ T22:
   - internal/pet/game_test.go
   - main.go
 T23:
-  status: todo
+  status: done
   title: Add Linux desktop packaging icon and optional autostart
   story: INT-UC03
   rules:
@@ -348,7 +348,7 @@ T23:
   - internal/config/autostart_linux.go
   - internal/config/autostart_test.go
 T24:
-  status: todo
+  status: done
   title: Implement X11 window geometry perching
   story: INT-UC04
   rules:
@@ -367,7 +367,7 @@ T24:
   - go.mod
   - go.sum
 T25:
-  status: todo
+  status: done
   title: Add experimental Wayland window interaction backend abstraction
   story: INT-UC04
   rules:

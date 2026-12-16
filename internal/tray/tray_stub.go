@@ -10,7 +10,7 @@ type Handle struct{}
 
 func (h *Handle) Close() {}
 
-func StartPlatform(requestExit, download func(), downloadEnabled bool) (*Handle, error) {
+func StartPlatform(requestExit, download func(), downloadEnabled bool, settingsCallbacks ...func(SettingsAction)) (*Handle, error) {
 	// DSK-R14
 	return nil, ErrUnsupported
 }

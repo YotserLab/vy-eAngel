@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -119,5 +120,36 @@ func Test_DSK_R02bUnavailableIdleProviderHidesAlert(t *testing.T) {
 	scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 60000}, library)
 	if state := scheduler.Update(IdleStatus{Available: false}, library); state.Visible {
 		t.Fatal("alert remained visible when idle monitoring became unavailable")
+	}
+}
+
+func Test_ALT_R04MultiPageAlertAdvancesAndPreservesReference(t *testing.T) {
+	nowValue := time.Unix(1000, 0)
+	scheduler := NewAlertScheduler(alertRandom{}, func() time.Time { return nowValue })
+	long := strings.Repeat("a", 330)
+	library := messages.Library{Version: 1, Messages: []messages.Message{{ID: "long", Text: long, Reference: "Apocalipse 3:2"}}}
+	scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 60000}, library)
+	nowValue = nowValue.Add(4 * time.Second)
+	state := scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 64000}, library)
+	if state.PageIndex != 1 || state.Message.Reference != "Apocalipse 3:2" || len([]rune(state.PageText)) != 160 {
+		t.Fatalf("page=%d reference=%q len=%d", state.PageIndex, state.Message.Reference, len([]rune(state.PageText)))
+	}
+}
+
+func Test_ALT_R02ThemeFilterSelectsEligibleMessages(t *testing.T) {
+	l := messages.Library{Version: 1, Messages: []messages.Message{{ID: "a", Reference: "Apocalipse 1:1"}, {ID: "b", Reference: "Lucas 1:1", Theme: "hope"}}}
+	if len(FilterLibrary(l, "revelation").Messages) != 1 {
+		t.Fatal("revelation filter failed")
+	}
+	if FilterLibrary(l, "hope").Messages[0].ID != "b" {
+		t.Fatal("theme filter failed")
+	}
+}
+func Test_ALT_R05QuietHoursIncludingMidnight(t *testing.T) {
+	if !QuietHoursActive(true, "22:00", "07:00", time.Date(2026, 1, 1, 23, 0, 0, 0, time.Local)) {
+		t.Fatal("quiet hours inactive at night")
+	}
+	if QuietHoursActive(true, "22:00", "07:00", time.Date(2026, 1, 1, 12, 0, 0, 0, time.Local)) {
+		t.Fatal("quiet hours active at noon")
 	}
 }

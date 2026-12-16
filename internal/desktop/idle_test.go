@@ -86,3 +86,17 @@ func Test_DSK_R01MutterSourceReadsExactIdleMonitorMethod(t *testing.T) {
 		t.Fatalf("D-Bus method = %q, want %q", caller.method, want)
 	}
 }
+
+type scriptedIdle struct {
+	value uint64
+	err   error
+}
+
+func (s scriptedIdle) IdleMilliseconds() (uint64, error) { return s.value, s.err }
+func Test_INT_R06FallbackIdleProviderUsedWhenPrimaryFails(t *testing.T) {
+	src := FallbackIdleSource{primary: scriptedIdle{err: errors.New("down")}, secondary: scriptedIdle{value: 42}}
+	v, err := src.IdleMilliseconds()
+	if err != nil || v != 42 {
+		t.Fatalf("v=%d err=%v", v, err)
+	}
+}

@@ -270,29 +270,29 @@
 - [x] `T11` Implement alert scheduler and trumpet balloon integration (DSK-UC01, P1) **MVP** after T10
 - [x] `T12` Implement Linux tray icon with disabled download item and exit (DSK-UC03, P1) **MVP** after T11
 - [x] `T13` Implement manual message sync client and validated cache (DSK-UC04, P2) after T12
-- [ ] `T14` Implement blinking cursor gaze and subtle vector effects (CMP-UC01, P1) **MVP** after T08
-- [ ] `T15` Implement click wave drag surprise and release reactions (CMP-UC01, P1) **MVP** after T14
-- [ ] `T16` Implement sparse autonomous actions and flight variations (CMP-UC02, P1) **MVP** after T15
-- [ ] `T17` Extend message schema with themes and paginated long alerts (ALT-UC01, P1) **MVP** after T16
-- [ ] `T18` Implement alert theme filtering quiet hours and reference copying (ALT-UC02, P2) after T17
-- [ ] `T19` Implement validated persistent application configuration (INT-UC01, P1) **MVP** after T17
-- [ ] `T20` Implement tray settings and immediate alert preview (INT-UC01, P1) **MVP** after T19
-- [ ] `T21` Implement optional embedded trumpet alert audio (INT-UC02, P2) after T20
-- [ ] `T22` Implement fallback idle providers and monitor selection (INT-UC03, P2) after T20
-- [ ] `T23` Add Linux desktop packaging icon and optional autostart (INT-UC03, P2) after T22
-- [ ] `T24` Implement X11 window geometry perching (INT-UC04, P3) after T23
-- [ ] `T25` Add experimental Wayland window interaction backend abstraction (INT-UC04, P3) after T24
+- [x] `T14` Implement blinking cursor gaze and subtle vector effects (CMP-UC01, P1) **MVP** after T08
+- [x] `T15` Implement click wave drag surprise and release reactions (CMP-UC01, P1) **MVP** after T14
+- [x] `T16` Implement sparse autonomous actions and flight variations (CMP-UC02, P1) **MVP** after T15
+- [x] `T17` Extend message schema with themes and paginated long alerts (ALT-UC01, P1) **MVP** after T16
+- [x] `T18` Implement alert theme filtering quiet hours and reference copying (ALT-UC02, P2) after T17
+- [x] `T19` Implement validated persistent application configuration (INT-UC01, P1) **MVP** after T17
+- [x] `T20` Implement tray settings and immediate alert preview (INT-UC01, P1) **MVP** after T19
+- [x] `T21` Implement optional embedded trumpet alert audio (INT-UC02, P2) after T20
+- [x] `T22` Implement fallback idle providers and monitor selection (INT-UC03, P2) after T20
+- [x] `T23` Add Linux desktop packaging icon and optional autostart (INT-UC03, P2) after T22
+- [x] `T24` Implement X11 window geometry perching (INT-UC04, P3) after T23
+- [x] `T25` Add experimental Wayland window interaction backend abstraction (INT-UC04, P3) after T24
 
 ## Changelog (features)
 - `001-autonomous-flight-cycle` [done] Add the missing autonomous flight-to-fall cycle and cruising ascent already approved in the design. (adds: PET-R13, PET-R14)
 - `002-chibi-biblical-alerts` [done] Replace blocky pixel art with the approved chibi vector angel and add GNOME idle-triggered biblical warning alerts with a trumpet scene. (adds: PET-R15, DSK-R01, DSK-R02, DSK-R03, DSK-R04, DSK-R05, DSK-R06, DSK-R07; changes: PET-R10, PET-R11)
 - `003-tray-message-sync` [done] Add a Linux tray icon with exit control and a disabled manual message-download item until the fixed public URL is defined. (adds: DSK-R08, DSK-R09, DSK-R10, DSK-R11, DSK-R12, DSK-R13, DSK-R14)
-- `004-companion-expressions-interactions` [draft] Add blinking, cursor gaze, click wave, drag surprise, release reactions and subtle procedural visual effects. (adds: CMP-R01, CMP-R02, CMP-R03, CMP-R04, CMP-R07)
-- `005-autonomous-companion-variation` [draft] Add sparse sitting stretching looking-around actions plus bounded gliding and circling flight variation. (adds: CMP-R05, CMP-R06)
-- `006-alert-content-customization` [draft] Add message themes, long-message pagination, theme filters, quiet hours and reference copying. (adds: ALT-R01, ALT-R02, ALT-R03, ALT-R04, ALT-R05, ALT-R06; changes: DSK-R07a)
-- `007-tray-configuration` [draft] Add persistent configuration, tray alert controls, frequency and threshold settings, and an immediate test alert action. (adds: INT-R01, INT-R02, INT-R03; changes: DSK-R03, DSK-R05, DSK-R09)
-- `008-optional-alert-audio` [draft] Add embedded disabled-by-default short trumpet audio with configurable volume for newly visible alerts. (adds: INT-R04, INT-R05)
-- `009-platform-packaging-window-interaction` [draft] Add fallback idle providers, monitor selection, Linux packaging, optional autostart, X11 window perching and Wayland backend abstraction. (adds: INT-R06, INT-R07, INT-R08, INT-R09, INT-R10, INT-R11)
+- `004-companion-expressions-interactions` [done] Add blinking, cursor gaze, click wave, drag surprise, release reactions and subtle procedural visual effects. (adds: CMP-R01, CMP-R02, CMP-R03, CMP-R04, CMP-R07)
+- `005-autonomous-companion-variation` [done] Add sparse sitting stretching looking-around actions plus bounded gliding and circling flight variation. (adds: CMP-R05, CMP-R06)
+- `006-alert-content-customization` [done] Add message themes, long-message pagination, theme filters, quiet hours and reference copying. (adds: ALT-R01, ALT-R02, ALT-R03, ALT-R04, ALT-R05, ALT-R06; changes: DSK-R07a)
+- `007-tray-configuration` [done] Add persistent configuration, tray alert controls, frequency and threshold settings, and an immediate test alert action. (adds: INT-R01, INT-R02, INT-R03; changes: DSK-R03, DSK-R05, DSK-R09)
+- `008-optional-alert-audio` [done] Add embedded disabled-by-default short trumpet audio with configurable volume for newly visible alerts. (adds: INT-R04, INT-R05)
+- `009-platform-packaging-window-interaction` [done] Add fallback idle providers, monitor selection, Linux packaging, optional autostart, X11 window perching and Wayland backend abstraction. (adds: INT-R06, INT-R07, INT-R08, INT-R09, INT-R10, INT-R11)
 
 ---
 Gate status: OK

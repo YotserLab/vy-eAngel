@@ -5,13 +5,18 @@ import (
 	"fmt"
 	"log"
 	"math/rand"
+	"strings"
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/yotserlab/vy-eangel/internal/audio"
+	"github.com/yotserlab/vy-eangel/internal/config"
 	"github.com/yotserlab/vy-eangel/internal/desktop"
 	"github.com/yotserlab/vy-eangel/internal/messages"
 	"github.com/yotserlab/vy-eangel/internal/pet"
 	"github.com/yotserlab/vy-eangel/internal/tray"
+	"github.com/yotserlab/vy-eangel/internal/window"
+	"os/exec"
 )
 
 func run() error {
@@ -38,6 +43,27 @@ func run() error {
 		}
 	})
 
+	configPath, _ := config.Path()
+	cfg := config.Load(configPath)
+	alertSettings := desktop.NewAlertSettings()
+	applyProfile := func() {
+		min, max := 120*time.Second, 300*time.Second
+		if cfg.Frequency == "normal" {
+			min, max = 60*time.Second, 180*time.Second
+		}
+		if cfg.Frequency == "frequent" {
+			min, max = 30*time.Second, 90*time.Second
+		}
+		alertSettings.SetProfile(uint64(cfg.IdleThresholdMS), min, max)
+		alertSettings.SetEnabled(cfg.AlertsEnabled)
+		alertSettings.SetContent(cfg.ThemeFilter, cfg.QuietEnabled, cfg.QuietStart, cfg.QuietEnd)
+	}
+	applyProfile()
+	game.SetMonitorIndex(cfg.Monitor)
+	game.SetAlertAudio(audio.NewPlayer(cfg.SoundEnabled, cfg.Volume))
+	if !window.IsWayland() {
+		game.SetWindowPercher(window.NewPercher(window.NewPlatformProvider()))
+	}
 	cachePath, cacheErr := messages.DefaultCachePath()
 	if cacheErr != nil {
 		cachePath = ""
@@ -60,7 +86,43 @@ func run() error {
 
 	// DSK-R08
 	// DSK-R10
-	trayHandle, err := tray.StartPlatform(requestExit, downloadMessages, tray.MessageDownloadURL != "")
+	trayHandle, err := tray.StartPlatform(requestExit, downloadMessages, tray.MessageDownloadURL != "", func(action tray.SettingsAction) {
+		switch action {
+		case tray.ActionToggleAlerts:
+			cfg.AlertsEnabled = alertSettings.ToggleEnabled()
+		case tray.ActionThreshold30:
+			cfg.IdleThresholdMS = 30000
+		case tray.ActionThreshold60:
+			cfg.IdleThresholdMS = 60000
+		case tray.ActionThreshold120:
+			cfg.IdleThresholdMS = 120000
+		case tray.ActionFrequencySparse:
+			cfg.Frequency = "sparse"
+		case tray.ActionFrequencyNormal:
+			cfg.Frequency = "normal"
+		case tray.ActionFrequencyFrequent:
+			cfg.Frequency = "frequent"
+		case tray.ActionTestAlert:
+			alertSettings.RequestPreview()
+		case tray.ActionCopyReference:
+			ref := game.AlertReference()
+			_ = tray.CopyReference(ref, func(v string) error {
+				if path, err := exec.LookPath("wl-copy"); err == nil {
+					cmd := exec.Command(path)
+					cmd.Stdin = strings.NewReader(v)
+					return cmd.Run()
+				}
+				if path, err := exec.LookPath("xclip"); err == nil {
+					cmd := exec.Command(path, "-selection", "clipboard")
+					cmd.Stdin = strings.NewReader(v)
+					return cmd.Run()
+				}
+				return fmt.Errorf("clipboard tool unavailable")
+			})
+		}
+		applyProfile()
+		_ = config.Save(configPath, cfg)
+	})
 	if err == nil && trayHandle != nil {
 		defer trayHandle.Close()
 	}
@@ -69,6 +131,7 @@ func run() error {
 	if idleSource, err := desktop.NewPlatformIdleSource(); err == nil && librarySet != nil {
 		poller := desktop.NewIdlePoller(idleSource, time.Now)
 		scheduler := desktop.NewAlertScheduler(rng, time.Now)
+		scheduler.SetSettings(alertSettings)
 		game.SetAlertController(desktop.NewAlertController(poller, scheduler, librarySet))
 	}
 

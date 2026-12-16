@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=vy-eAngel
+Comment=Chibi angel desktop companion
+Exec=vy-eangel
+Icon=vy-eangel
+Terminal=false
+Categories=Utility;Amusement;

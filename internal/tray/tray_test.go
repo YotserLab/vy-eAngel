@@ -94,3 +94,39 @@ func Test_DSK_R14MissingBackendLeavesControllerInactive(t *testing.T) {
 		t.Fatal("controller active without tray backend items")
 	}
 }
+
+func Test_INT_R02SettingsExposeRequiredControls(t *testing.T) {
+	for _, a := range []SettingsAction{ActionToggleAlerts, ActionThreshold30, ActionThreshold60, ActionThreshold120, ActionFrequencySparse, ActionFrequencyNormal, ActionFrequencyFrequent, ActionTestAlert} {
+		if SettingLabels[a] == "" {
+			t.Fatalf("missing label %v", a)
+		}
+	}
+}
+func Test_INT_R03TestAlertActionInvokesCallback(t *testing.T) {
+	calls := make(chan SettingsAction, 1)
+	c := NewController(func() {}, func() {}, false)
+	item := newFakeMenuItem()
+	c.AttachSettings(map[SettingsAction]MenuItem{ActionTestAlert: item}, func(a SettingsAction) { calls <- a })
+	item.clicks <- struct{}{}
+	select {
+	case got := <-calls:
+		if got != ActionTestAlert {
+			t.Fatalf("action=%v", got)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("timeout")
+	}
+}
+
+func Test_ALT_R06CopyReferenceUsesVisibleReference(t *testing.T) {
+	got := ""
+	if err := CopyReference("Apocalipse 3:2", func(v string) error { got = v; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	if got == "" {
+		t.Fatal("reference not copied")
+	}
+	if err := CopyReference("", func(v string) error { return nil }); err == nil {
+		t.Fatal("empty reference accepted")
+	}
+}

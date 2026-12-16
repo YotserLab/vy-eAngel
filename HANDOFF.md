@@ -2,20 +2,27 @@
 
 ## Current state
 
-vy-eAngel is a Go desktop pet using Ebitengine v2.10.7. The approved chibi vector visual, GNOME idle-time biblical alerts, Linux tray integration and manual message-sync architecture are implemented. The vy-spec gate is finished: 13 tasks done and 43 rules with code/test traceability.
+vy-eAngel is a Go desktop pet using Ebitengine v2.10.7. The chibi vector visual, biblical idle alerts, Linux tray integration, manual message-sync architecture and the approved enhancement roadmap are implemented. The vy-spec gate is finished: 25 tasks done and 67 rules with code/test traceability.
 
 Implemented behavior:
 
-- Procedural chibi vector angel, with no external sprite/image/font assets.
+- Procedural chibi vector angel with no external sprite/image/font assets.
 - Normal canvas 96x112; alert canvas 260x200 while an alert is visible.
-- GNOME/Mutter idle monitoring over session D-Bus, polled at most once per second.
-- At 60 seconds idle, the angel shows a trumpet alert with a random biblical warning for 12 seconds; while idle continues, later alerts recur after 120-300 seconds. User activity hides and resets alerts.
-- Embedded validated message library with 10 short warnings, mostly from Revelation.
-- Linux tray icon using `fyne.io/systray`; menu contains exactly `Baixar mensagens do servidor` and `Sair`.
-- The download item is intentionally disabled because the fixed public URL is still empty. No production network request is made while it is empty.
+- Flying, falling, walking, sleeping and dragging states, plus bounded expressive reactions: blinking, cursor gaze, wave on short click, surprised drag face, open-wing drop reaction, sparse sitting/stretching/looking-around accents and varied horizontal flight motion.
+- GNOME/Mutter idle monitoring over session D-Bus, polled at most once per second, with an X11 `xprintidle` fallback when available.
+- Biblical trumpet alerts: default 60s idle threshold, 12s visibility and sparse recurrence. Threshold/frequency can be changed through tray settings.
+- Message library supports optional canonical themes and long messages up to 500 characters, rendered in deterministic 160-character pages while preserving the reference.
+- Configuration is stored as validated JSON at `os.UserConfigDir()/vy-eangel/config.json`; corrupt or invalid data falls back to defaults.
+- Tray controls include alert enable/disable, 30/60/120s thresholds, sparse/normal/frequent recurrence, immediate test alert, copy-reference action, server download and exit.
+- Copy-reference uses `wl-copy` or `xclip` when available; clipboard helper absence is non-fatal.
+- Optional embedded trumpet audio exists but is disabled by default (`sound_enabled` in config). Volume is bounded from 0 to 1.
+- Monitor selection is available through the validated `monitor` config field; invalid values fall back to the primary monitor.
+- Linux packaging assets are in `packaging/` (`vy-eangel.desktop` and `icon.png`). Optional autostart helpers write or remove `os.UserConfigDir()/autostart/vy-eangel.desktop`; autostart is not enabled unless explicitly requested.
+- Experimental X11 window perching uses active/top-level window geometry only. It never reads window contents or input. On Wayland it reports unsupported and core pet behavior continues.
+- Linux tray icon uses `fyne.io/systray`. `Baixar mensagens do servidor` remains intentionally disabled because the fixed public URL is still empty; no production network request is made while it is empty.
 - Message sync client/cache are implemented and tested: HTTPS GET only, 5s timeout, 65536-byte cap, validation before activation, no concurrent sync, cache at `os.UserCacheDir()/vy-eangel/messages.json` preferred on later startups.
 - Tray exit and right-click both terminate through the same logical exit request path.
-- If idle or tray backends are unavailable, the pet continues running without them.
+- If idle, tray, clipboard, audio or window backends are unavailable, the pet continues running without them.
 
 ## Run
 
@@ -29,7 +36,7 @@ Built binary: `./bin/vy-eangel` (ignored by git). From the Flatpak shell, run it
 flatpak-spawn --host --directory="$PWD" ./bin/vy-eangel
 ```
 
-The window is transparent, undecorated, floating when the compositor allows it, and skips the taskbar. Left mouse button drags the angel; right mouse button exits.
+The window is transparent, undecorated, floating when the compositor allows it, and skips the taskbar. Left mouse button drags the angel; a short left click waves; right mouse button exits.
 
 ## Verify
 
@@ -46,20 +53,15 @@ uv run /var/home/can/.var/app/ai.devin.Desktop/config/devin/skills/vy-spec/scrip
 ## Important constraints
 
 - The current session is Wayland; compositors may ignore global window positioning, resizing and always-on-top requests.
-- The app does not detect or walk on real third-party windows.
-- Linux idle monitoring currently supports GNOME/Mutter only. Other compositors fall back to no alerts.
+- X11 perching is experimental and sparse. Wayland compositor-specific perch backends are not implemented; unsupported backends must preserve normal pet behavior.
+- The X11 idle fallback requires the external `xprintidle` command; GNOME/Mutter remains the primary provider.
 - Tray integration is Linux-first; non-Linux platforms report unsupported and keep core pet behavior.
 - `osv-scanner` was not installed during the final scan attempt. Trufflehog scan was clean.
 
-## Planned roadmap
-
-Draft vy-spec features 004-009 are planned but not implemented: companion expressions/reactions, autonomous behavior variation, alert customization, tray configuration, optional audio, platform packaging and window interaction. The roadmap has 12 todo tasks T14-T25; T14 is the first ready task. These features need explicit approval before implementation.
-
 ## Possible next steps
 
-- Review and approve the draft feature roadmap, then implement T14-T25 through the vy-spec loop.
 - Configure the fixed public HTTPS message URL, then enable the tray download item.
+- Add tray UI controls for theme filter, quiet hours, sound and monitor selection if desired; these are currently persistent config-file settings.
+- Improve X11 perch behavior with real window-close/move tracking and multi-monitor coordinate validation.
+- Implement compositor-specific Wayland overlay/window backends only as separate experimental work.
 - If `gamepad: InotifyInit1 failed: too many open files` reappears, treat it as host inotify exhaustion: close inotify-heavy IDE/language-server processes or raise `fs.inotify.max_user_instances` with administrator privileges.
-- Evaluate non-GNOME idle backends.
-- Evaluate an X11 backend for real interaction with application windows.
-- Evaluate compositor-specific Wayland overlay backends separately.

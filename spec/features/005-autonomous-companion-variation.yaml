@@ -1,5 +1,5 @@
 feature: 005-autonomous-companion-variation
-status: approved
+status: done
 summary: Add sparse sitting stretching looking-around actions plus bounded gliding
   and circling flight variation.
 adds:

@@ -154,3 +154,12 @@ func Test_CMP_R04DragAndHighReleaseTriggerSurpriseAndOpenWings(t *testing.T) {
 		t.Fatalf("reactions surprised=%v open=%v", surprised, open)
 	}
 }
+
+func Test_INT_R07InvalidMonitorFallsBackToPrimary(t *testing.T) {
+	if validMonitorIndex(3, 2) || validMonitorIndex(-1, 2) {
+		t.Fatal("invalid monitor accepted")
+	}
+	if !validMonitorIndex(1, 2) {
+		t.Fatal("valid monitor rejected")
+	}
+}

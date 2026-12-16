@@ -1,5 +1,5 @@
 feature: 006-alert-content-customization
-status: approved
+status: done
 summary: Add message themes, long-message pagination, theme filters, quiet hours and
   reference copying.
 adds:

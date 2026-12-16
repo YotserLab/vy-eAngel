@@ -2,6 +2,7 @@ package pet
 
 import (
 	"math/rand"
+	"sync/atomic"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/yotserlab/vy-eangel/internal/desktop"
@@ -11,10 +12,17 @@ type monitorProvider interface {
 	Size() (int, int, bool)
 }
 
-type ebitenMonitor struct{}
+type ebitenMonitor struct{ index int }
 
-func (ebitenMonitor) Size() (int, int, bool) {
+func (m ebitenMonitor) Size() (int, int, bool) {
 	monitor := ebiten.Monitor()
+	// INT-R07
+	if m.index >= 0 {
+		monitors := ebiten.AppendMonitors(nil)
+		if m.index < len(monitors) {
+			monitor = monitors[m.index]
+		}
+	}
 	if monitor == nil {
 		return 0, 0, false
 	}
@@ -67,6 +75,11 @@ func syncWindowPosition(m *Model, positioner WindowPositioner) {
 	positioner.SetWindowPosition(int(m.x), int(m.y))
 }
 
+type AlertAudio interface{ PlayAlert() }
+type WindowPercher interface {
+	PerchTarget(petWidth, petHeight int) (int, int, bool)
+}
+
 type Game struct {
 	model       *Model
 	positioner  WindowPositioner
@@ -75,8 +88,13 @@ type Game struct {
 	monitor     monitorProvider
 	alerts      *desktop.AlertController
 	alert       desktop.AlertState
+	alertRef    atomic.Value
 	exitWanted  func() bool
+	audio       AlertAudio
+	percher     WindowPercher
+	lastAlert   bool
 	dragging    bool
+	perching    bool
 	pressTick   int
 	pressX      int
 	pressY      int
@@ -90,7 +108,7 @@ func NewGame(screenW, screenH int, rng *rand.Rand) (*Game, error) {
 		positioner: ebitenWindowPositioner{},
 		resizer:    ebitenWindowResizer{},
 		input:      ebitenInput{},
-		monitor:    ebitenMonitor{},
+		monitor:    ebitenMonitor{index: -1},
 	}, nil
 }
 
@@ -111,6 +129,12 @@ func (g *Game) SetAlertController(controller *desktop.AlertController) {
 	g.alerts = controller
 }
 
+func (g *Game) SetMonitorIndex(index int) { g.monitor = ebitenMonitor{index: index} }
+
+func (g *Game) SetAlertAudio(audio AlertAudio)         { g.audio = audio }
+func (g *Game) SetWindowPercher(percher WindowPercher) { g.percher = percher }
+func (g *Game) AlertReference() string                 { return g.alert.Message.Reference }
+
 func (g *Game) SetExitRequestSource(exitWanted func() bool) {
 	g.exitWanted = exitWanted
 }
@@ -120,7 +144,12 @@ func (g *Game) setAlertState(state desktop.AlertState) {
 		g.alert = state
 		return
 	}
+	if state.Visible && !g.lastAlert && g.audio != nil {
+		g.audio.PlayAlert()
+	}
+	g.lastAlert = state.Visible
 	g.alert = state
+	g.alertRef.Store(state.Message.Reference)
 	width, height := NormalCanvasWidth, NormalCanvasHeight
 	// DSK-R03
 	if state.Visible {
@@ -181,6 +210,19 @@ func (g *Game) Update() error {
 		return nil
 	}
 
+	// INT-R10
+	if g.percher != nil && g.model.CompanionAction() == 1 {
+		if x, y, ok := g.percher.PerchTarget(WindowWidth, WindowHeight); ok {
+			g.perching = true
+			g.model.UpdatePerched(x, y)
+			syncWindowPosition(g.model, g.positioner)
+			return nil
+		}
+	}
+	if g.perching {
+		g.perching = false
+		g.model.ReleasePerch()
+	}
 	g.model.Update()
 	syncWindowPosition(g.model, g.positioner)
 	return nil
@@ -189,7 +231,7 @@ func (g *Game) Update() error {
 func (g *Game) Draw(screen *ebiten.Image) {
 	// PET-R10
 	wave, surprised, openWings := g.model.Reaction()
-	options := SceneOptions{Blinking: g.model.Blinking(), Wave: wave, Surprised: surprised, OpenWings: openWings}
+	options := SceneOptions{Blinking: g.model.Blinking(), Wave: wave, Surprised: surprised, OpenWings: openWings, Action: g.model.CompanionAction()}
 	// CMP-R02
 	if cx, cy := g.input.CursorPosition(); cx >= -160 && cx <= WindowWidth+160 && cy >= -160 && cy <= WindowHeight+160 {
 		options.GazeX = clampFloat(float64(cx-48)/40, -2, 2)
@@ -199,7 +241,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	DrawScene(screen, scene)
 	// DSK-R03
 	if g.alert.Visible {
-		DrawAlertMessage(screen, g.alert.Message.Text, g.alert.Message.Reference)
+		DrawAlertMessage(screen, g.alert.PageText, g.alert.Message.Reference)
 	}
 }
 
@@ -226,4 +268,9 @@ func absInt(v int) int {
 		return -v
 	}
 	return v
+}
+
+func validMonitorIndex(index, count int) bool {
+	// INT-R07
+	return index >= 0 && index < count
 }

@@ -413,3 +413,15 @@ func Test_CMP_R06FlightVariationKeepsHorizontalSpeedWithinCoreBounds(t *testing.
 		}
 	}
 }
+
+func Test_INT_R10PerchedModelReleasesToFalling(t *testing.T) {
+	m := NewModel(800, 600, &scriptedRandom{values: []int{1, 1, 1, 1}})
+	m.UpdatePerched(100, 200)
+	if m.x != 100 || m.y != 200 {
+		t.Fatalf("perch position=(%v,%v)", m.x, m.y)
+	}
+	m.ReleasePerch()
+	if m.state != StateFalling {
+		t.Fatalf("state=%s", m.state)
+	}
+}

@@ -12,6 +12,7 @@ type Message struct {
 	ID        string `json:"id"`
 	Text      string `json:"text"`
 	Reference string `json:"reference"`
+	Theme     string `json:"theme,omitempty"`
 }
 
 type Library struct {
@@ -50,7 +51,7 @@ func ValidateLibrary(library Library) error {
 		text := strings.TrimSpace(message.Text)
 		reference := strings.TrimSpace(message.Reference)
 		// DSK-R07a
-		if id == "" || len(id) > 64 || text == "" || len(text) > 160 || reference == "" || len(reference) > 40 {
+		if id == "" || len(id) > 64 || text == "" || len(text) > 500 || reference == "" || len(reference) > 40 {
 			return fmt.Errorf("message %d violates id, text or reference constraints", i)
 		}
 		// DSK-R07a
@@ -58,6 +59,10 @@ func ValidateLibrary(library Library) error {
 			return fmt.Errorf("message id %q is duplicated", id)
 		}
 		seen[id] = true
+		// ALT-R01
+		if message.Theme != "" && !CanonicalTheme(message.Theme) {
+			return fmt.Errorf("message %d has unknown theme %q", i, message.Theme)
+		}
 	}
 	return nil
 }
@@ -92,4 +97,38 @@ func (s *LibrarySet) Replace(data []byte) error {
 func EmbeddedLibrary() (Library, error) {
 	// DSK-R07c
 	return ParseLibrary(embeddedJSON)
+}
+
+func CanonicalTheme(theme string) bool {
+	// ALT-R01
+	switch theme {
+	case "vigilance", "repentance", "hope", "preparation", "fidelity":
+		return true
+	}
+	return false
+}
+
+func NormalizeTheme(theme string) string {
+	// ALT-R01
+	if theme == "" {
+		return "vigilance"
+	}
+	return theme
+}
+
+func PaginateText(value string, maxChars int) []string {
+	// ALT-R03
+	if maxChars <= 0 {
+		maxChars = 160
+	}
+	runes := []rune(value)
+	if len(runes) == 0 {
+		return []string{""}
+	}
+	pages := []string{}
+	for len(runes) > maxChars {
+		pages = append(pages, string(runes[:maxChars]))
+		runes = runes[maxChars:]
+	}
+	return append(pages, string(runes))
 }

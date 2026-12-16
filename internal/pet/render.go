@@ -9,6 +9,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
+	"github.com/yotserlab/vy-eangel/internal/messages"
 	"golang.org/x/image/font/gofont/goregular"
 )
 
@@ -312,7 +313,9 @@ func DrawAlertMessage(dst *ebiten.Image, messageText, reference string) {
 	}
 	messageFace := alertTextFace(6.5)
 	referenceFace := alertTextFace(5.8)
-	lines := wrapAlertText(messageText, messageFace, 136)
+	// ALT-R03
+	pages := messages.PaginateText(messageText, 160)
+	lines := wrapAlertText(pages[0], messageFace, 136)
 	const lineSpacing = 7.4
 	textHeight := float64(len(lines)) * lineSpacing
 	startY := 8.0

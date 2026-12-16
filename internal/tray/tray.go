@@ -2,6 +2,7 @@ package tray
 
 import (
 	"bytes"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
@@ -12,6 +13,7 @@ const (
 	MessageDownloadURL = ""
 	DownloadTitle      = "Baixar mensagens do servidor"
 	ExitTitle          = "Sair"
+	TestAlertTitle     = "Testar alerta"
 )
 
 type MenuItem interface {
@@ -144,4 +146,45 @@ func IconPNG() []byte {
 		return nil
 	}
 	return out.Bytes()
+}
+
+type SettingsAction int
+
+const (
+	ActionToggleAlerts SettingsAction = iota
+	ActionThreshold30
+	ActionThreshold60
+	ActionThreshold120
+	ActionFrequencySparse
+	ActionFrequencyNormal
+	ActionFrequencyFrequent
+	ActionTestAlert
+	ActionCopyReference
+)
+
+var SettingLabels = map[SettingsAction]string{
+	ActionToggleAlerts: "Ativar/desativar alertas", ActionThreshold30: "Ocioso 30s", ActionThreshold60: "Ocioso 60s", ActionThreshold120: "Ocioso 120s", ActionFrequencySparse: "Recorrência rara", ActionFrequencyNormal: "Recorrência normal", ActionFrequencyFrequent: "Recorrência frequente", ActionTestAlert: TestAlertTitle, ActionCopyReference: "Copiar referência",
+}
+
+func (c *Controller) AttachSettings(items map[SettingsAction]MenuItem, callback func(SettingsAction)) {
+	// INT-R02
+	for action, item := range items {
+		go func(a SettingsAction, it MenuItem) {
+			for range it.Clicked() {
+				if callback != nil {
+					callback(a)
+				}
+			}
+		}(action, item)
+	}
+}
+
+type CopyRunner func(string) error
+
+func CopyReference(reference string, runner CopyRunner) error {
+	// ALT-R06
+	if reference == "" || runner == nil {
+		return fmt.Errorf("no visible alert reference")
+	}
+	return runner(reference)
 }

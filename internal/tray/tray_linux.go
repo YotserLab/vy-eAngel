@@ -32,7 +32,7 @@ func (h *Handle) Close() {
 	}
 }
 
-func StartPlatform(requestExit, download func(), downloadEnabled bool) (*Handle, error) {
+func StartPlatform(requestExit, download func(), downloadEnabled bool, settingsCallbacks ...func(SettingsAction)) (*Handle, error) {
 	controller := NewController(requestExit, download, downloadEnabled)
 	start, end := systray.RunWithExternalLoop(func() {
 		// DSK-R08
@@ -42,6 +42,14 @@ func StartPlatform(requestExit, download func(), downloadEnabled bool) (*Handle,
 		exitItem := systray.AddMenuItem(ExitTitle, ExitTitle)
 		// DSK-R09
 		controller.Attach(systrayMenuItem{item: downloadItem}, systrayMenuItem{item: exitItem})
+		if len(settingsCallbacks) > 0 && settingsCallbacks[0] != nil {
+			// INT-R02
+			items := map[SettingsAction]MenuItem{}
+			for action, label := range SettingLabels {
+				items[action] = systrayMenuItem{item: systray.AddMenuItem(label, label)}
+			}
+			controller.AttachSettings(items, settingsCallbacks[0])
+		}
 		controller.Start()
 	}, nil)
 	// DSK-R08

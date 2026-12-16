@@ -32,5 +32,6 @@ func NewPlatformIdleSource() (IdleSource, error) {
 	}
 	// DSK-R01
 	object := conn.Object("org.gnome.Mutter.IdleMonitor", "/org/gnome/Mutter/IdleMonitor/Core")
-	return NewMutterIdleSourceWithCaller(mutterDBusCaller{object: object}), nil
+	// INT-R06
+	return FallbackIdleSource{primary: NewMutterIdleSourceWithCaller(mutterDBusCaller{object: object}), secondary: XPrintIdleSource{}}, nil
 }

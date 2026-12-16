@@ -31,7 +31,7 @@ func Test_DSK_R07_DSK_R07aRejectsInvalidLibraries(t *testing.T) {
 		{name: "empty reference", json: `{"version":1,"messages":[{"id":"a","text":"b","reference":""}]}`},
 		{name: "duplicate ids", json: `{"version":1,"messages":[{"id":"a","text":"b","reference":"c"},{"id":"a","text":"d","reference":"e"}]}`},
 		{name: "long id", json: `{"version":1,"messages":[{"id":"` + strings.Repeat("a", 65) + `","text":"b","reference":"c"}]}`},
-		{name: "long text", json: `{"version":1,"messages":[{"id":"a","text":"` + strings.Repeat("b", 161) + `","reference":"c"}]}`},
+		{name: "long text", json: `{"version":1,"messages":[{"id":"a","text":"` + strings.Repeat("b", 501) + `","reference":"c"}]}`},
 		{name: "long reference", json: `{"version":1,"messages":[{"id":"a","text":"b","reference":"` + strings.Repeat("c", 41) + `"}]}`},
 	}
 
@@ -75,5 +75,22 @@ func Test_DSK_R07_DSK_R07cEmbeddedLibraryHasRequiredBiblicalCoverage(t *testing.
 	}
 	if revelation*2 < len(library.Messages) {
 		t.Fatalf("Revelation messages = %d of %d, want at least half", revelation, len(library.Messages))
+	}
+}
+
+func Test_ALT_R01MissingThemeDefaultsToVigilanceAndInvalidThemeRejected(t *testing.T) {
+	if NormalizeTheme("") != "vigilance" {
+		t.Fatal("missing theme did not default to vigilance")
+	}
+	bad := `{"version":1,"messages":[{"id":"a","text":"b","reference":"c","theme":"unknown"}]}`
+	if _, err := ParseLibrary([]byte(bad)); err == nil {
+		t.Fatal("invalid theme accepted")
+	}
+}
+
+func Test_ALT_R03LongTextPaginatesInto160CharacterPages(t *testing.T) {
+	pages := PaginateText(strings.Repeat("a", 330), 160)
+	if len(pages) != 3 || len([]rune(pages[0])) != 160 || len([]rune(pages[2])) != 10 {
+		t.Fatalf("pages=%d lengths invalid", len(pages))
 	}
 }

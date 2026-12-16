@@ -73,6 +73,23 @@ func (m *Model) SetScreenSize(width, height int) {
 	m.screenH = height
 }
 
+func (m *Model) UpdatePerched(x, y int) {
+	m.tick++
+	m.stateTick++
+	m.updateBlink()
+	m.updateCompanionAction()
+	m.x = float64(x)
+	m.y = float64(y)
+	m.vy = 0
+}
+
+func (m *Model) ReleasePerch() {
+	// INT-R10
+	m.state = StateFalling
+	m.stateTick = 0
+	m.vy = 0
+}
+
 func (m *Model) Update() {
 	m.tick++
 	m.stateTick++
