@@ -1,5 +1,5 @@
 feature: 002-chibi-biblical-alerts
-status: approved
+status: done
 summary: Replace blocky pixel art with the approved chibi vector angel and add GNOME idle-triggered biblical warning alerts with a trumpet scene.
 adds: [PET-R15, DSK-R01, DSK-R02, DSK-R03, DSK-R04, DSK-R05, DSK-R06, DSK-R07]
 changes: [PET-R10, PET-R11]

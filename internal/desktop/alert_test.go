@@ -1,0 +1,123 @@
+package desktop
+
+import (
+	"testing"
+	"time"
+
+	"github.com/yotserlab/vy-eangel/internal/messages"
+)
+
+type alertRandom struct {
+	messageIndex  int
+	intervalIndex int
+}
+
+func (r alertRandom) Intn(n int) int {
+	// DSK-R03
+	if n == 181 {
+		return r.intervalIndex
+	}
+	return r.messageIndex % n
+}
+
+func alertTestLibrary() messages.Library {
+	return messages.Library{
+		Version: 1,
+		Messages: []messages.Message{
+			{ID: "one", Text: "primeira", Reference: "Apocalipse 1:1"},
+			{ID: "two", Text: "segunda", Reference: "Apocalipse 2:1"},
+		},
+	}
+}
+
+func Test_DSK_R03ShowsRandomMessageAtIdleThreshold(t *testing.T) {
+	nowValue := time.Unix(1000, 0)
+	scheduler := NewAlertScheduler(alertRandom{messageIndex: 1}, func() time.Time { return nowValue })
+	state := scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 59999}, alertTestLibrary())
+	if state.Visible {
+		t.Fatal("alert visible before the 60 second threshold")
+	}
+
+	state = scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 60000}, alertTestLibrary())
+	if !state.Visible {
+		t.Fatal("alert not visible at the 60 second threshold")
+	}
+	if state.Message.ID != "two" {
+		t.Fatalf("message id = %q, want randomly selected %q", state.Message.ID, "two")
+	}
+}
+
+func Test_DSK_R04AlertHidesAfterTwelveSeconds(t *testing.T) {
+	nowValue := time.Unix(1000, 0)
+	scheduler := NewAlertScheduler(alertRandom{}, func() time.Time { return nowValue })
+	library := alertTestLibrary()
+	scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 60000}, library)
+
+	nowValue = nowValue.Add(12*time.Second - time.Millisecond)
+	if state := scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 70000}, library); !state.Visible {
+		t.Fatal("alert hidden before twelve seconds elapsed")
+	}
+	nowValue = nowValue.Add(time.Millisecond)
+	if state := scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 70000}, library); state.Visible {
+		t.Fatal("alert still visible after twelve seconds")
+	}
+}
+
+func Test_DSK_R05NextAlertUsesRandomIntervalBetween120And300Seconds(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		interval int
+	}{
+		{name: "minimum", interval: 0},
+		{name: "maximum", interval: 180},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			nowValue := time.Unix(1000, 0)
+			scheduler := NewAlertScheduler(alertRandom{intervalIndex: tc.interval}, func() time.Time { return nowValue })
+			library := alertTestLibrary()
+			scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 60000}, library)
+			nowValue = nowValue.Add(12 * time.Second)
+			scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 72000}, library)
+
+			wait := time.Duration(120+tc.interval) * time.Second
+			nowValue = nowValue.Add(wait - time.Millisecond)
+			if state := scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 90000}, library); state.Visible {
+				t.Fatalf("alert visible before %v recurrence interval", wait)
+			}
+			nowValue = nowValue.Add(time.Millisecond)
+			if state := scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 90000}, library); !state.Visible {
+				t.Fatalf("alert not visible after %v recurrence interval", wait)
+			}
+		})
+	}
+}
+
+func Test_DSK_R06ActivityHidesAndResetsAlertScheduler(t *testing.T) {
+	nowValue := time.Unix(1000, 0)
+	scheduler := NewAlertScheduler(alertRandom{}, func() time.Time { return nowValue })
+	library := alertTestLibrary()
+	scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 60000}, library)
+
+	nowValue = nowValue.Add(5 * time.Second)
+	if state := scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 1000}, library); state.Visible {
+		t.Fatal("alert remained visible after user activity")
+	}
+	nowValue = nowValue.Add(10 * time.Second)
+	if state := scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 59000}, library); state.Visible {
+		t.Fatal("alert visible while user remained below idle threshold")
+	}
+	nowValue = nowValue.Add(time.Second)
+	if state := scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 60000}, library); !state.Visible {
+		t.Fatal("alert did not restart when the user became idle again")
+	}
+}
+
+func Test_DSK_R02bUnavailableIdleProviderHidesAlert(t *testing.T) {
+	nowValue := time.Unix(1000, 0)
+	scheduler := NewAlertScheduler(alertRandom{}, func() time.Time { return nowValue })
+	library := alertTestLibrary()
+	scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 60000}, library)
+	if state := scheduler.Update(IdleStatus{Available: false}, library); state.Visible {
+		t.Fatal("alert remained visible when idle monitoring became unavailable")
+	}
+}

@@ -2,9 +2,20 @@
 
 ## Current state
 
-vy-eAngel is a Go desktop pet prototype using Ebitengine v2.10.7. The first version is implemented and the vy-spec gate is finished: 7 tasks done, 14 rules with code and test traceability. A runtime startup bug involving `ebiten.Monitor()` being unavailable before `RunGame` is fixed and committed in `e7fe0b9`.
+vy-eAngel is a Go desktop pet using Ebitengine v2.10.7. The approved chibi vector visual, GNOME idle-time biblical alerts, Linux tray integration and manual message-sync architecture are implemented. The vy-spec gate is finished: 13 tasks done and 43 rules with code/test traceability.
 
-Two new features are specified and committed but not implemented: chibi/anime vector rendering with idle-time biblical trumpet alerts, and Linux tray integration with a disabled message-download item until the fixed public URL exists. The vy-spec plan is valid: 13 total tasks, with T08-T13 pending. Implementation must follow the vy-spec task loop.
+Implemented behavior:
+
+- Procedural chibi vector angel, with no external sprite/image/font assets.
+- Normal canvas 96x112; alert canvas 260x200 while an alert is visible.
+- GNOME/Mutter idle monitoring over session D-Bus, polled at most once per second.
+- At 60 seconds idle, the angel shows a trumpet alert with a random biblical warning for 12 seconds; while idle continues, later alerts recur after 120-300 seconds. User activity hides and resets alerts.
+- Embedded validated message library with 10 short warnings, mostly from Revelation.
+- Linux tray icon using `fyne.io/systray`; menu contains exactly `Baixar mensagens do servidor` and `Sair`.
+- The download item is intentionally disabled because the fixed public URL is still empty. No production network request is made while it is empty.
+- Message sync client/cache are implemented and tested: HTTPS GET only, 5s timeout, 65536-byte cap, validation before activation, no concurrent sync, cache at `os.UserCacheDir()/vy-eangel/messages.json` preferred on later startups.
+- Tray exit and right-click both terminate through the same logical exit request path.
+- If idle or tray backends are unavailable, the pet continues running without them.
 
 ## Run
 
@@ -24,21 +35,26 @@ The window is transparent, undecorated, floating when the compositor allows it, 
 
 ```sh
 go test -count=1 ./...
+go test -race ./...
 go vet ./...
 go build ./...
 uv run /var/home/can/.var/app/ai.devin.Desktop/config/devin/skills/vy-spec/scripts/check.py check --plan
+uv run /var/home/can/.var/app/ai.devin.Desktop/config/devin/skills/vy-spec/scripts/check.py trace --strict
 uv run /var/home/can/.var/app/ai.devin.Desktop/config/devin/skills/vy-spec/scripts/check.py validate-code --strict
 ```
 
 ## Important constraints
 
-- The current session is Wayland; compositors may ignore global window positioning and always-on-top requests.
-- Version 1 does not detect or walk on real third-party windows.
-- Sprites are embedded 16x16 pixel art scaled 4x; there are no external assets or network access at runtime.
+- The current session is Wayland; compositors may ignore global window positioning, resizing and always-on-top requests.
+- The app does not detect or walk on real third-party windows.
+- Linux idle monitoring currently supports GNOME/Mutter only. Other compositors fall back to no alerts.
+- Tray integration is Linux-first; non-Linux platforms report unsupported and keep core pet behavior.
+- `osv-scanner` was not installed during the final scan attempt. Trufflehog scan was clean.
 
 ## Possible next steps
 
-- Implement T08-T13 after the written spec review is approved.
+- Configure the fixed public HTTPS message URL, then enable the tray download item.
 - Investigate the runtime startup error `gamepad: InotifyInit1 failed: too many open files` seen on the host.
+- Evaluate non-GNOME idle backends.
 - Evaluate an X11 backend for real interaction with application windows.
 - Evaluate compositor-specific Wayland overlay backends separately.

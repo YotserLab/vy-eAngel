@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "messages": [
+    {"id": "ap-3-2", "text": "Vigia e fortalece o que resta.", "reference": "Apocalipse 3:2"},
+    {"id": "ap-3-20", "text": "Eis que estou à porta e bato.", "reference": "Apocalipse 3:20"},
+    {"id": "ap-2-10", "text": "Sê fiel até à morte.", "reference": "Apocalipse 2:10"},
+    {"id": "ap-2-7", "text": "Quem tem ouvidos, ouça.", "reference": "Apocalipse 2:7"},
+    {"id": "ap-21-7", "text": "Quem vencer herdará todas as coisas.", "reference": "Apocalipse 21:7"},
+    {"id": "ap-22-10", "text": "O tempo está próximo.", "reference": "Apocalipse 22:10"},
+    {"id": "ap-16-15", "text": "Eis que venho como ladrão.", "reference": "Apocalipse 16:15"},
+    {"id": "ap-22-12", "text": "Eis que cedo venho.", "reference": "Apocalipse 22:12"},
+    {"id": "mt-25-13", "text": "Vigiai, porque não sabeis o dia nem a hora.", "reference": "Mateus 25:13"},
+    {"id": "lc-12-40", "text": "Estejais preparados.", "reference": "Lucas 12:40"}
+  ]
+}

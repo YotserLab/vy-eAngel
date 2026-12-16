@@ -1,0 +1,95 @@
+package messages
+
+import (
+	_ "embed"
+	"encoding/json"
+	"fmt"
+	"strings"
+	"sync"
+)
+
+type Message struct {
+	ID        string `json:"id"`
+	Text      string `json:"text"`
+	Reference string `json:"reference"`
+}
+
+type Library struct {
+	Version  int       `json:"version"`
+	Messages []Message `json:"messages"`
+}
+
+//go:embed messages.json
+var embeddedJSON []byte
+
+func ParseLibrary(data []byte) (Library, error) {
+	var library Library
+	if err := json.Unmarshal(data, &library); err != nil {
+		return Library{}, fmt.Errorf("parse message library: %w", err)
+	}
+	// DSK-R07a
+	if err := ValidateLibrary(library); err != nil {
+		return Library{}, err
+	}
+	return library, nil
+}
+
+func ValidateLibrary(library Library) error {
+	// DSK-R07
+	// DSK-R07a
+	if library.Version != 1 {
+		return fmt.Errorf("message library version = %d, want 1", library.Version)
+	}
+	// DSK-R07a
+	if len(library.Messages) == 0 {
+		return fmt.Errorf("message library must contain at least one message")
+	}
+	seen := make(map[string]bool, len(library.Messages))
+	for i, message := range library.Messages {
+		id := strings.TrimSpace(message.ID)
+		text := strings.TrimSpace(message.Text)
+		reference := strings.TrimSpace(message.Reference)
+		// DSK-R07a
+		if id == "" || len(id) > 64 || text == "" || len(text) > 160 || reference == "" || len(reference) > 40 {
+			return fmt.Errorf("message %d violates id, text or reference constraints", i)
+		}
+		// DSK-R07a
+		if seen[id] {
+			return fmt.Errorf("message id %q is duplicated", id)
+		}
+		seen[id] = true
+	}
+	return nil
+}
+
+type LibrarySet struct {
+	mu     sync.RWMutex
+	active Library
+}
+
+func NewLibrarySet(initial Library) *LibrarySet {
+	return &LibrarySet{active: initial}
+}
+
+func (s *LibrarySet) Active() Library {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.active
+}
+
+func (s *LibrarySet) Replace(data []byte) error {
+	candidate, err := ParseLibrary(data)
+	// DSK-R07b
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	s.active = candidate
+	s.mu.Unlock()
+	return nil
+}
+
+func EmbeddedLibrary() (Library, error) {
+	// DSK-R07c
+	return ParseLibrary(embeddedJSON)
+}

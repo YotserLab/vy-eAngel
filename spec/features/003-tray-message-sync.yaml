@@ -1,5 +1,5 @@
 feature: 003-tray-message-sync
-status: approved
+status: done
 summary: Add a Linux tray icon with exit control and a disabled manual message-download item until the fixed public URL is defined.
 adds: [DSK-R08, DSK-R09, DSK-R10, DSK-R11, DSK-R12, DSK-R13, DSK-R14]
 changes: []

@@ -162,17 +162,17 @@
 - [x] `T05` Implement drag release close interaction and compositor fallback (PET-UC02, P1) **MVP** after T04
 - [x] `T06` Implement right-click exit and final Ebiten integration (PET-UC04, P1) **MVP** after T05
 - [x] `T07` Implement autonomous flight falling cycle and cruising ascent (PET-UC03, P1) **MVP** after T06
-- [ ] `T08` Replace pixel sprites with deterministic chibi vector rendering (PET-UC05, P1) **MVP** after T07
-- [ ] `T09` Implement GNOME Mutter idle monitoring with safe fallback (DSK-UC01, P1) **MVP** after T08
-- [ ] `T10` Implement embedded validated biblical message library (DSK-UC02, P1) **MVP** after T09
-- [ ] `T11` Implement alert scheduler and trumpet balloon integration (DSK-UC01, P1) **MVP** after T10
-- [ ] `T12` Implement Linux tray icon with disabled download item and exit (DSK-UC03, P1) **MVP** after T11
-- [ ] `T13` Implement manual message sync client and validated cache (DSK-UC04, P2) after T12
+- [x] `T08` Replace pixel sprites with deterministic chibi vector rendering (PET-UC05, P1) **MVP** after T07
+- [x] `T09` Implement GNOME Mutter idle monitoring with safe fallback (DSK-UC01, P1) **MVP** after T08
+- [x] `T10` Implement embedded validated biblical message library (DSK-UC02, P1) **MVP** after T09
+- [x] `T11` Implement alert scheduler and trumpet balloon integration (DSK-UC01, P1) **MVP** after T10
+- [x] `T12` Implement Linux tray icon with disabled download item and exit (DSK-UC03, P1) **MVP** after T11
+- [x] `T13` Implement manual message sync client and validated cache (DSK-UC04, P2) after T12
 
 ## Changelog (features)
 - `001-autonomous-flight-cycle` [done] Add the missing autonomous flight-to-fall cycle and cruising ascent already approved in the design. (adds: PET-R13, PET-R14)
-- `002-chibi-biblical-alerts` [approved] Replace blocky pixel art with the approved chibi vector angel and add GNOME idle-triggered biblical warning alerts with a trumpet scene. (adds: PET-R15, DSK-R01, DSK-R02, DSK-R03, DSK-R04, DSK-R05, DSK-R06, DSK-R07; changes: PET-R10, PET-R11)
-- `003-tray-message-sync` [approved] Add a Linux tray icon with exit control and a disabled manual message-download item until the fixed public URL is defined. (adds: DSK-R08, DSK-R09, DSK-R10, DSK-R11, DSK-R12, DSK-R13, DSK-R14)
+- `002-chibi-biblical-alerts` [done] Replace blocky pixel art with the approved chibi vector angel and add GNOME idle-triggered biblical warning alerts with a trumpet scene. (adds: PET-R15, DSK-R01, DSK-R02, DSK-R03, DSK-R04, DSK-R05, DSK-R06, DSK-R07; changes: PET-R10, PET-R11)
+- `003-tray-message-sync` [done] Add a Linux tray icon with exit control and a disabled manual message-download item until the fixed public URL is defined. (adds: DSK-R08, DSK-R09, DSK-R10, DSK-R11, DSK-R12, DSK-R13, DSK-R14)
 
 ---
 Gate status: OK

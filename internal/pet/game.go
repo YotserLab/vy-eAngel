@@ -1,10 +1,10 @@
 package pet
 
 import (
-	"fmt"
 	"math/rand"
 
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/yotserlab/vy-eangel/internal/desktop"
 )
 
 type monitorProvider interface {
@@ -52,6 +52,16 @@ func (ebitenWindowPositioner) SetWindowPosition(x, y int) {
 	ebiten.SetWindowPosition(x, y)
 }
 
+type windowResizer interface {
+	SetWindowSize(width, height int)
+}
+
+type ebitenWindowResizer struct{}
+
+func (ebitenWindowResizer) SetWindowSize(width, height int) {
+	ebiten.SetWindowSize(width, height)
+}
+
 func syncWindowPosition(m *Model, positioner WindowPositioner) {
 	// PET-R12
 	positioner.SetWindowPosition(int(m.x), int(m.y))
@@ -59,31 +69,23 @@ func syncWindowPosition(m *Model, positioner WindowPositioner) {
 
 type Game struct {
 	model       *Model
-	sprites     map[string]*ebiten.Image
 	positioner  WindowPositioner
+	resizer     windowResizer
 	input       inputProvider
 	monitor     monitorProvider
+	alerts      *desktop.AlertController
+	alert       desktop.AlertState
+	exitWanted  func() bool
 	dragging    bool
 	dragOffsetX int
 	dragOffsetY int
 }
 
 func NewGame(screenW, screenH int, rng *rand.Rand) (*Game, error) {
-	// PET-R10
-	if err := ValidateSpriteDefinitions(); err != nil {
-		return nil, fmt.Errorf("validate angel sprites: %w", err)
-	}
-
-	rgbaSprites := BuildSprites()
-	sprites := make(map[string]*ebiten.Image, len(rgbaSprites))
-	for name, img := range rgbaSprites {
-		sprites[name] = ebiten.NewImageFromImage(img)
-	}
-
 	return &Game{
 		model:      NewModel(screenW, screenH, rng),
-		sprites:    sprites,
 		positioner: ebitenWindowPositioner{},
+		resizer:    ebitenWindowResizer{},
 		input:      ebitenInput{},
 		monitor:    ebitenMonitor{},
 	}, nil
@@ -102,12 +104,44 @@ func (g *Game) syncScreenSize() {
 	g.model.SetScreenSize(width, height)
 }
 
+func (g *Game) SetAlertController(controller *desktop.AlertController) {
+	g.alerts = controller
+}
+
+func (g *Game) SetExitRequestSource(exitWanted func() bool) {
+	g.exitWanted = exitWanted
+}
+
+func (g *Game) setAlertState(state desktop.AlertState) {
+	if state.Visible == g.alert.Visible {
+		g.alert = state
+		return
+	}
+	g.alert = state
+	width, height := NormalCanvasWidth, NormalCanvasHeight
+	// DSK-R03
+	if state.Visible {
+		width, height = AlertCanvasWidth, AlertCanvasHeight
+	}
+	if g.resizer != nil {
+		g.resizer.SetWindowSize(width, height)
+	}
+}
+
 func (g *Game) Update() error {
 	g.syncScreenSize()
+	if g.alerts != nil {
+		g.setAlertState(g.alerts.Update())
+	}
 
 	input := g.input
 	if input == nil {
 		input = ebitenInput{}
+	}
+
+	// DSK-R11
+	if g.exitWanted != nil && g.exitWanted() {
+		return ebiten.Termination
 	}
 
 	// PET-R08
@@ -143,19 +177,19 @@ func (g *Game) Update() error {
 }
 
 func (g *Game) Draw(screen *ebiten.Image) {
-	img := g.sprites[g.model.SpriteKey()]
-	if img == nil {
-		img = g.sprites["wings_up"]
+	// PET-R10
+	scene := BuildScene(g.model.state, g.model.tick, g.model.MirrorSprite(), g.alert.Visible)
+	DrawScene(screen, scene)
+	// DSK-R03
+	if g.alert.Visible {
+		DrawAlertMessage(screen, g.alert.Message.Text, g.alert.Message.Reference)
 	}
-
-	op := &ebiten.DrawImageOptions{}
-	if g.model.MirrorSprite() {
-		op.GeoM.Scale(-1, 1)
-		op.GeoM.Translate(WindowWidth, 0)
-	}
-	screen.DrawImage(img, op)
 }
 
 func (g *Game) Layout(outsideWidth, outsideHeight int) (int, int) {
+	// DSK-R03
+	if g.alert.Visible {
+		return AlertCanvasWidth, AlertCanvasHeight
+	}
 	return WindowWidth, WindowHeight
 }

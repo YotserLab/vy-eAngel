@@ -46,42 +46,42 @@ T07:
   depends_on: [T06]
   files: [internal/pet/model.go, internal/pet/model_test.go]
 T08:
-  status: todo
+  status: done
   title: "Replace pixel sprites with deterministic chibi vector rendering"
   story: PET-UC05
   rules: [PET-R10, PET-R10a, PET-R10b, PET-R10c, PET-R11, PET-R15, PET-R15a, PET-R15b]
   depends_on: [T07]
   files: [internal/pet/render.go, internal/pet/render_test.go, internal/pet/game.go, internal/pet/game_test.go, internal/pet/model.go, internal/pet/model_test.go]
 T09:
-  status: todo
+  status: done
   title: "Implement GNOME Mutter idle monitoring with safe fallback"
   story: DSK-UC01
   rules: [DSK-R01, DSK-R02, DSK-R02a, DSK-R02b]
   depends_on: [T08]
   files: [internal/desktop/idle.go, internal/desktop/idle_test.go, internal/desktop/idle_mutter_linux.go, internal/desktop/idle_stub.go, go.mod, go.sum]
 T10:
-  status: todo
+  status: done
   title: "Implement embedded validated biblical message library"
   story: DSK-UC02
   rules: [DSK-R07, DSK-R07a, DSK-R07b, DSK-R07c]
   depends_on: [T09]
   files: [internal/messages/messages.go, internal/messages/messages.json, internal/messages/messages_test.go]
 T11:
-  status: todo
+  status: done
   title: "Implement alert scheduler and trumpet balloon integration"
   story: DSK-UC01
   rules: [DSK-R03, DSK-R04, DSK-R05, DSK-R06]
   depends_on: [T10]
   files: [internal/desktop/alert.go, internal/desktop/alert_test.go, internal/pet/render.go, internal/pet/game.go, internal/pet/game_test.go, main.go]
 T12:
-  status: todo
+  status: done
   title: "Implement Linux tray icon with disabled download item and exit"
   story: DSK-UC03
   rules: [DSK-R08, DSK-R09, DSK-R10, DSK-R11, DSK-R14]
   depends_on: [T11]
   files: [internal/tray/tray.go, internal/tray/tray_linux.go, internal/tray/tray_stub.go, internal/tray/tray_test.go, main.go, go.mod, go.sum]
 T13:
-  status: todo
+  status: done
   title: "Implement manual message sync client and validated cache"
   story: DSK-UC04
   rules: [DSK-R12, DSK-R12a, DSK-R12b, DSK-R12c, DSK-R12d, DSK-R13]
