@@ -4,7 +4,7 @@
 
 vy-eAngel is a Go desktop pet prototype using Ebitengine v2.10.7. The first version is implemented and the vy-spec gate is finished: 7 tasks done, 14 rules with code and test traceability. A runtime startup bug involving `ebiten.Monitor()` being unavailable before `RunGame` is fixed and committed in `e7fe0b9`.
 
-A new feature is in brainstorming: idle-time biblical alert balloons, plus a visual redesign toward a chibi/anime 2D angel. No code for that feature has been written yet; the spec must be updated first.
+Two new features are specified and committed but not implemented: chibi/anime vector rendering with idle-time biblical trumpet alerts, and Linux tray integration with a disabled message-download item until the fixed public URL exists. The vy-spec plan is valid: 13 total tasks, with T08-T13 pending. Implementation must follow the vy-spec task loop.
 
 ## Run
 
@@ -38,6 +38,7 @@ uv run /var/home/can/.var/app/ai.devin.Desktop/config/devin/skills/vy-spec/scrip
 
 ## Possible next steps
 
-- Visually tune sprite art and behavior timings in a real graphical session.
+- Implement T08-T13 after the written spec review is approved.
+- Investigate the runtime startup error `gamepad: InotifyInit1 failed: too many open files` seen on the host.
 - Evaluate an X11 backend for real interaction with application windows.
 - Evaluate compositor-specific Wayland overlay backends separately.
