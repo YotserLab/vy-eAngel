@@ -201,7 +201,7 @@ T13:
   - internal/tray/tray.go
   - internal/tray/tray_test.go
 T14:
-  status: todo
+  status: done
   title: Implement blinking cursor gaze and subtle vector effects
   story: CMP-UC01
   rules:
@@ -216,7 +216,7 @@ T14:
   - internal/pet/game.go
   - internal/pet/game_test.go
 T15:
-  status: todo
+  status: done
   title: Implement click wave drag surprise and release reactions
   story: CMP-UC01
   rules:

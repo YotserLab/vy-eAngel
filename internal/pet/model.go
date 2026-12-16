@@ -34,6 +34,12 @@ type Model struct {
 	walkDuration  int
 	sleepDuration int
 	flyDuration   int
+	nextBlink     int
+	blinkEnd      int
+	blinkDuration int
+	waveEnd       int
+	surprisedEnd  int
+	openWingsEnd  int
 	rng           RandomSource
 }
 
@@ -53,6 +59,7 @@ func NewModel(screenW, screenH int, rng RandomSource) *Model {
 		screenH: screenH,
 		rng:     rng,
 	}
+	m.scheduleBlink()
 	m.enterFlying()
 	return m
 }
@@ -65,6 +72,7 @@ func (m *Model) SetScreenSize(width, height int) {
 func (m *Model) Update() {
 	m.tick++
 	m.stateTick++
+	m.updateBlink()
 
 	switch m.state {
 	case StateFlying:
@@ -99,6 +107,8 @@ func (m *Model) updateFlying() {
 }
 
 func (m *Model) BeginDrag() {
+	// CMP-R04
+	m.surprisedEnd = m.tick + 45
 	// PET-R06
 	m.state = StateDragging
 	m.stateTick = 0
@@ -128,6 +138,19 @@ func (m *Model) EndDrag() {
 	m.state = StateFalling
 	m.stateTick = 0
 	m.vy = 0
+	// CMP-R04
+	if m.y < m.floorY()-120 {
+		m.openWingsEnd = m.tick + 30
+	}
+}
+
+func (m *Model) StartWave() {
+	// CMP-R03
+	m.waveEnd = m.tick + 38
+}
+
+func (m *Model) Reaction() (wave, surprised, openWings bool) {
+	return m.tick < m.waveEnd, m.tick < m.surprisedEnd, m.tick < m.openWingsEnd
 }
 
 func (m *Model) cruisingY() float64 {
@@ -263,4 +286,25 @@ func (m *Model) SpriteKey() string {
 func (m *Model) MirrorSprite() bool {
 	// PET-R09
 	return m.vx < 0
+}
+
+func (m *Model) scheduleBlink() {
+	// CMP-R01
+	m.nextBlink = m.tick + 180 + m.rng.Intn(421)
+	m.blinkDuration = 6 + m.rng.Intn(5)
+	m.blinkEnd = 0
+}
+
+func (m *Model) updateBlink() {
+	// CMP-R01
+	if m.blinkEnd == 0 && m.tick >= m.nextBlink {
+		m.blinkEnd = m.tick + m.blinkDuration
+	}
+	if m.blinkEnd != 0 && m.tick >= m.blinkEnd {
+		m.scheduleBlink()
+	}
+}
+
+func (m *Model) Blinking() bool {
+	return m.blinkEnd != 0 && m.tick < m.blinkEnd
 }

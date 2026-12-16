@@ -1,5 +1,5 @@
 feature: 007-tray-configuration
-status: draft
+status: approved
 summary: Add persistent configuration, tray alert controls, frequency and threshold
   settings, and an immediate test alert action.
 adds:

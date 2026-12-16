@@ -5,6 +5,17 @@ import (
 	"testing"
 )
 
+type testRandom struct{ values []int }
+
+func (r *testRandom) Intn(n int) int {
+	if len(r.values) == 0 {
+		return 0
+	}
+	v := r.values[0] % n
+	r.values = r.values[1:]
+	return v
+}
+
 func Test_PET_R10_PET_R10aSameInputsProduceIdenticalSceneGraph(t *testing.T) {
 	first := BuildScene(StateFlying, 24, true, false)
 	second := BuildScene(StateFlying, 24, true, false)
@@ -95,4 +106,50 @@ func primitivesOverlap(a, b Primitive) bool {
 	aMinX, aMinY, aMaxX, aMaxY := a.Bounds()
 	bMinX, bMinY, bMaxX, bMaxY := b.Bounds()
 	return aMinX < bMaxX && aMaxX > bMinX && aMinY < bMaxY && aMaxY > bMinY
+}
+
+func Test_CMP_R01BlinkingUsesInjectedRandomSchedule(t *testing.T) {
+	rng := &testRandom{values: []int{0, 0, 0, 0}}
+	m := NewModel(800, 600, rng)
+	if m.nextBlink < 180 || m.nextBlink > 600 {
+		t.Fatalf("next blink = %d outside bounds", m.nextBlink)
+	}
+	for i := 0; i < m.nextBlink; i++ {
+		m.Update()
+	}
+	if !m.Blinking() {
+		t.Fatal("angel is not blinking at scheduled tick")
+	}
+}
+
+func Test_CMP_R02CursorGazeChangesEyesWithoutMovingBody(t *testing.T) {
+	plain := BuildSceneWithOptions(StateFlying, 0, false, false, SceneOptions{})
+	gazing := BuildSceneWithOptions(StateFlying, 0, false, false, SceneOptions{GazeX: 2, GazeY: 1})
+	h0, _ := plain.Primitive("head")
+	h1, _ := gazing.Primitive("head")
+	if !reflect.DeepEqual(h0, h1) {
+		t.Fatal("gaze moved the body")
+	}
+	e0, _ := plain.Primitive("right-eye-highlight")
+	e1, _ := gazing.Primitive("right-eye-highlight")
+	if reflect.DeepEqual(e0, e1) {
+		t.Fatal("gaze did not change eye highlight")
+	}
+}
+
+func Test_CMP_R07SubtleProceduralEffectsDoNotOverlapFace(t *testing.T) {
+	scene := BuildScene(StateFlying, 6, false, false)
+	if _, ok := scene.Primitive("halo-glow"); !ok {
+		t.Fatal("missing halo glow")
+	}
+	head, _ := scene.Primitive("head")
+	for _, id := range []string{"halo-glow", "left-wing-sparkle", "right-wing-sparkle"} {
+		p, ok := scene.Primitive(id)
+		if !ok {
+			t.Fatalf("missing %s", id)
+		}
+		if primitivesOverlap(p, head) {
+			t.Fatalf("%s overlaps face", id)
+		}
+	}
 }

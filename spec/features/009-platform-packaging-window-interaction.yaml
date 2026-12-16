@@ -1,5 +1,5 @@
 feature: 009-platform-packaging-window-interaction
-status: draft
+status: approved
 summary: Add fallback idle providers, monitor selection, Linux packaging, optional
   autostart, X11 window perching and Wayland backend abstraction.
 adds:

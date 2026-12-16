@@ -77,6 +77,9 @@ type Game struct {
 	alert       desktop.AlertState
 	exitWanted  func() bool
 	dragging    bool
+	pressTick   int
+	pressX      int
+	pressY      int
 	dragOffsetX int
 	dragOffsetY int
 }
@@ -153,6 +156,8 @@ func (g *Game) Update() error {
 		cx, cy := input.CursorPosition()
 		if !g.dragging {
 			g.dragging = true
+			g.pressTick = g.model.tick
+			g.pressX, g.pressY = cx, cy
 			g.dragOffsetX = cx
 			g.dragOffsetY = cy
 			g.model.BeginDrag()
@@ -166,6 +171,11 @@ func (g *Game) Update() error {
 
 	if g.dragging {
 		g.dragging = false
+		cx, cy := input.CursorPosition()
+		// CMP-R03
+		if g.model.tick-g.pressTick < 15 && absInt(cx-g.pressX)+absInt(cy-g.pressY) < 8 {
+			g.model.StartWave()
+		}
 		g.model.EndDrag()
 		syncWindowPosition(g.model, g.positioner)
 		return nil
@@ -178,7 +188,14 @@ func (g *Game) Update() error {
 
 func (g *Game) Draw(screen *ebiten.Image) {
 	// PET-R10
-	scene := BuildScene(g.model.state, g.model.tick, g.model.MirrorSprite(), g.alert.Visible)
+	wave, surprised, openWings := g.model.Reaction()
+	options := SceneOptions{Blinking: g.model.Blinking(), Wave: wave, Surprised: surprised, OpenWings: openWings}
+	// CMP-R02
+	if cx, cy := g.input.CursorPosition(); cx >= -160 && cx <= WindowWidth+160 && cy >= -160 && cy <= WindowHeight+160 {
+		options.GazeX = clampFloat(float64(cx-48)/40, -2, 2)
+		options.GazeY = clampFloat(float64(cy-50)/40, -1.5, 1.5)
+	}
+	scene := BuildSceneWithOptions(g.model.state, g.model.tick, g.model.MirrorSprite(), g.alert.Visible, options)
 	DrawScene(screen, scene)
 	// DSK-R03
 	if g.alert.Visible {
@@ -192,4 +209,21 @@ func (g *Game) Layout(outsideWidth, outsideHeight int) (int, int) {
 		return AlertCanvasWidth, AlertCanvasHeight
 	}
 	return WindowWidth, WindowHeight
+}
+
+func clampFloat(v, min, max float64) float64 {
+	if v < min {
+		return min
+	}
+	if v > max {
+		return max
+	}
+	return v
+}
+
+func absInt(v int) int {
+	if v < 0 {
+		return -v
+	}
+	return v
 }

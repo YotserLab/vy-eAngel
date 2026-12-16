@@ -1,5 +1,5 @@
 feature: 004-companion-expressions-interactions
-status: draft
+status: approved
 summary: Add blinking, cursor gaze, click wave, drag surprise, release reactions and
   subtle procedural visual effects.
 adds:

@@ -190,7 +190,7 @@ func Test_PET_R04WalkingTransitionsToFlyingOrSleepingThroughInjectedRandom(t *te
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			rng := &scriptedRandom{values: []int{0, 0, tt.choice}}
+			rng := &scriptedRandom{values: []int{0, 0, 0, 0, tt.choice}}
 			m := NewModel(800, 600, rng)
 			m.x = 100
 			m.y = float64(600 - WindowHeight)

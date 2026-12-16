@@ -123,3 +123,34 @@ func Test_PET_R12AvailableMonitorUpdatesScreenSize(t *testing.T) {
 		t.Fatalf("screen size = (%d,%d), want (1024,768)", m.screenW, m.screenH)
 	}
 }
+
+func Test_CMP_R03ShortClickTriggersBoundedWave(t *testing.T) {
+	m := newTestModel(800, 600)
+	input := &fakeInput{leftPressed: true, cursorX: 10, cursorY: 10}
+	game := &Game{model: m, input: input, positioner: &ignoredPositioner{}}
+	game.Update()
+	input.leftPressed = false
+	game.Update()
+	wave, _, _ := m.Reaction()
+	if !wave {
+		t.Fatal("short click did not trigger wave")
+	}
+	for i := 0; i < 40; i++ {
+		m.Update()
+	}
+	wave, _, _ = m.Reaction()
+	if wave {
+		t.Fatal("wave did not end")
+	}
+}
+
+func Test_CMP_R04DragAndHighReleaseTriggerSurpriseAndOpenWings(t *testing.T) {
+	m := newTestModel(800, 600)
+	m.BeginDrag()
+	m.DragTo(100, 100)
+	m.EndDrag()
+	_, surprised, open := m.Reaction()
+	if !surprised || !open {
+		t.Fatalf("reactions surprised=%v open=%v", surprised, open)
+	}
+}

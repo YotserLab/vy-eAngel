@@ -1,5 +1,5 @@
 feature: 008-optional-alert-audio
-status: draft
+status: approved
 summary: Add embedded disabled-by-default short trumpet audio with configurable volume
   for newly visible alerts.
 adds:

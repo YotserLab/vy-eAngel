@@ -123,7 +123,16 @@ func mirrorPrimitive(primitive Primitive, width int) Primitive {
 	return out
 }
 
-func chibiPrimitives(state State, tick int) []Primitive {
+type SceneOptions struct {
+	Blinking  bool
+	GazeX     float64
+	GazeY     float64
+	Wave      bool
+	Surprised bool
+	OpenWings bool
+}
+
+func chibiPrimitives(state State, tick int, options SceneOptions) []Primitive {
 	wingsDown := state == StateFalling || (state == StateFlying && (tick/12)%2 == 1)
 	leftWing := []Point{{X: 31, Y: 38}, {X: 16, Y: 29}, {X: 7, Y: 42}, {X: 15, Y: 64}, {X: 31, Y: 57}, {X: 39, Y: 46}}
 	rightWing := []Point{{X: 65, Y: 38}, {X: 80, Y: 29}, {X: 89, Y: 42}, {X: 81, Y: 64}, {X: 65, Y: 57}, {X: 57, Y: 46}}
@@ -132,7 +141,12 @@ func chibiPrimitives(state State, tick int) []Primitive {
 		rightWing = []Point{{X: 63, Y: 43}, {X: 81, Y: 61}, {X: 86, Y: 78}, {X: 68, Y: 72}, {X: 57, Y: 58}, {X: 55, Y: 48}}
 	}
 
+	// CMP-R07
+	sparkle := 130 + uint8((tick%8)*12)
 	primitives := []Primitive{
+		ellipsePrimitive("halo-glow", 48, 11, 22, 8, color.RGBA{R: 255, G: 230, B: 138, A: 35 + sparkle/12}, color.RGBA{}, 0),
+		ellipsePrimitive("left-wing-sparkle", 17, 43, 1.5, 1.5, color.RGBA{R: 210, G: 235, B: 255, A: sparkle}, color.RGBA{}, 0),
+		ellipsePrimitive("right-wing-sparkle", 79, 43, 1.5, 1.5, color.RGBA{R: 210, G: 235, B: 255, A: sparkle}, color.RGBA{}, 0),
 		polygonPrimitive("left-wing", leftWing, colorWing, colorWingStroke, 1.4),
 		polygonPrimitive("right-wing", rightWing, colorWing, colorWingStroke, 1.4),
 		ellipsePrimitive("halo", 48, 11, 18, 5, color.RGBA{}, colorHalo, 3),
@@ -145,19 +159,20 @@ func chibiPrimitives(state State, tick int) []Primitive {
 	}
 
 	// PET-R15a
-	if state == StateSleeping {
+	if state == StateSleeping || options.Blinking {
 		primitives = append(primitives,
 			linePrimitive("left-eye", []Point{{X: 36, Y: 50}, {X: 40, Y: 53}, {X: 44, Y: 50}}, colorEye, 1.6),
 			linePrimitive("right-eye", []Point{{X: 52, Y: 50}, {X: 56, Y: 53}, {X: 60, Y: 50}}, colorEye, 1.6),
 			linePrimitive("sleep-z-one", []Point{{X: 69, Y: 31}, {X: 77, Y: 31}, {X: 69, Y: 39}, {X: 77, Y: 39}}, colorSleepMark, 2),
 		)
 	} else {
-		gaze := 1.4
+		gaze := 1.4 + options.GazeX
+		gazeY := options.GazeY
 		primitives = append(primitives,
 			ellipsePrimitive("left-eye", 40, 50, 3.7, 5.4, colorEye, color.RGBA{}, 0),
 			ellipsePrimitive("right-eye", 56, 50, 3.7, 5.4, colorEye, color.RGBA{}, 0),
-			ellipsePrimitive("left-eye-highlight", 41+gaze, 48, 1.2, 1.6, color.RGBA{R: 255, G: 255, B: 255, A: 255}, color.RGBA{}, 0),
-			ellipsePrimitive("right-eye-highlight", 57+gaze, 48, 1.2, 1.6, color.RGBA{R: 255, G: 255, B: 255, A: 255}, color.RGBA{}, 0),
+			ellipsePrimitive("left-eye-highlight", 41+gaze, 48+gazeY, 1.2, 1.6, color.RGBA{R: 255, G: 255, B: 255, A: 255}, color.RGBA{}, 0),
+			ellipsePrimitive("right-eye-highlight", 57+gaze, 48+gazeY, 1.2, 1.6, color.RGBA{R: 255, G: 255, B: 255, A: 255}, color.RGBA{}, 0),
 			linePrimitive("mouth", []Point{{X: 44, Y: 60}, {X: 48, Y: 63}, {X: 52, Y: 60}}, colorMouth, 1.4),
 		)
 	}
@@ -169,12 +184,27 @@ func chibiPrimitives(state State, tick int) []Primitive {
 			linePrimitive("right-foot", []Point{{X: 56, Y: 105}, {X: 64, Y: 108}}, colorWingStroke, 3),
 		)
 	}
+	// CMP-R03
+	if options.Wave {
+		primitives = append(primitives, linePrimitive("wave-arm", []Point{{X: 64, Y: 72}, {X: 76, Y: 64 + float64((tick/4)%2*4)}}, colorSkinStroke, 3))
+	}
+	// CMP-R04
+	if options.Surprised {
+		primitives = append(primitives, ellipsePrimitive("surprised-mouth", 48, 61, 3, 4, colorMouth, color.RGBA{}, 0))
+	}
+	if options.OpenWings {
+		primitives = append(primitives, linePrimitive("open-wing-accent-left", []Point{{X: 12, Y: 30}, {X: 32, Y: 44}}, colorAccent, 2), linePrimitive("open-wing-accent-right", []Point{{X: 84, Y: 30}, {X: 64, Y: 44}}, colorAccent, 2))
+	}
 	return primitives
 }
 
 func normalScene(state State, tick int, mirrored bool) Scene {
+	return normalSceneWithOptions(state, tick, mirrored, SceneOptions{})
+}
+
+func normalSceneWithOptions(state State, tick int, mirrored bool, options SceneOptions) Scene {
 	// PET-R10b
-	primitives := chibiPrimitives(state, tick)
+	primitives := chibiPrimitives(state, tick, options)
 	// PET-R09
 	if mirrored {
 		for i, primitive := range primitives {
@@ -184,9 +214,9 @@ func normalScene(state State, tick int, mirrored bool) Scene {
 	return Scene{Width: NormalCanvasWidth, Height: NormalCanvasHeight, Primitives: primitives}
 }
 
-func alertScene(state State, tick int) Scene {
+func alertScene(state State, tick int, options SceneOptions) Scene {
 	// PET-R10c
-	base := normalScene(state, tick, false).Primitives
+	base := normalSceneWithOptions(state, tick, false, options).Primitives
 	primitives := make([]Primitive, 0, len(base)+10)
 	for _, primitive := range base {
 		primitives = append(primitives, translatePrimitive(primitive, 8, 54))
@@ -211,12 +241,16 @@ func alertScene(state State, tick int) Scene {
 }
 
 func BuildScene(state State, tick int, mirrored bool, alert bool) Scene {
+	return BuildSceneWithOptions(state, tick, mirrored, alert, SceneOptions{})
+}
+
+func BuildSceneWithOptions(state State, tick int, mirrored bool, alert bool, options SceneOptions) Scene {
 	// PET-R10a
 	// PET-R15
 	if alert {
-		return alertScene(state, tick)
+		return alertScene(state, tick, options)
 	}
-	return normalScene(state, tick, mirrored)
+	return normalSceneWithOptions(state, tick, mirrored, options)
 }
 
 var alertTextFaceSource = mustAlertTextFaceSource()
