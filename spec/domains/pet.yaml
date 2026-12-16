@@ -15,7 +15,7 @@ rules:
   PET-R05: In the sleeping state, the pet remains at the floor for 240 to 600 updates before returning to flying.
   PET-R06: While the left mouse button is dragging the pet, autonomous physics is paused and the pet follows cursor-driven window movement when the compositor allows it.
   PET-R07: When a drag ends, the pet transitions to falling if above the floor or walking if already at the floor.
-  PET-R08: Pressing the right mouse button closes the application.
+  PET-R08: Pressing Ctrl plus the right mouse button closes the application; a plain right mouse click does not close it.
   PET-R09: The rendered sprite faces the horizontal movement direction; negative horizontal velocity mirrors the sprite.
   PET-R10:
     summary: Procedural angel scenes are deterministic and bounded to their declared transparent canvases
@@ -63,7 +63,8 @@ use_cases:
     story: User closes the desktop pet
     rules: [PET-R08]
     acceptance:
-      - "Given the angel is visible, when the user presses the right mouse button, then the application exits"
+      - "Given the angel is visible, when the user presses the right mouse button without Ctrl, then the application keeps running"
+      - "Given the angel is visible, when the user presses Ctrl plus the right mouse button, then the application exits"
   PET-UC05:
     priority: P1
     story: User sees a soft chibi 2D angel instead of blocky pixel art
@@ -74,6 +75,7 @@ use_cases:
       - "Given alert rendering, when the scene is built, then it contains a trumpet and an unobstructed top balloon"
 edge_cases:
   - "Pet starts exactly at a horizontal boundary -> PET-R02"
+  - "Right mouse click without Ctrl -> PET-R08"
   - "Drag ends while the pet is already at the floor -> PET-R07"
   - "Compositor rejects floating positioning or resize requests -> PET-R12"
   - "Vector scene graph exceeds its declared canvas -> PET-R10"

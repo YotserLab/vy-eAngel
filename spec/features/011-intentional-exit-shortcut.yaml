@@ -1,0 +1,8 @@
+feature: 011-intentional-exit-shortcut
+status: done
+summary: Require Ctrl plus right click for direct mouse termination so accidental right clicks do not close the pet.
+adds: []
+changes: [PET-R08]
+removes: []
+use_cases: [PET-UC04]
+tasks: [T28]

@@ -395,3 +395,9 @@ T27:
   depends_on: [T25]
   parallel: true
   files: [internal/pet/model.go, internal/pet/game.go, internal/pet/game_test.go]
+T28:
+  status: done
+  title: Require Ctrl for direct right-click termination
+  story: PET-UC04
+  rules: [PET-R08]
+  files: [internal/pet/game.go, internal/pet/game_test.go]

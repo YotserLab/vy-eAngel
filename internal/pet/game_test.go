@@ -46,6 +46,7 @@ func Test_PET_R12IgnoredWindowPositioningDoesNotStopAnimation(t *testing.T) {
 type fakeInput struct {
 	leftPressed  bool
 	rightPressed bool
+	ctrlPressed  bool
 	cursorX      int
 	cursorY      int
 	windowX      int
@@ -62,6 +63,8 @@ func (i *fakeInput) IsMouseButtonPressed(button ebiten.MouseButton) bool {
 	return false
 }
 
+func (i *fakeInput) IsControlPressed() bool { return i.ctrlPressed }
+
 func (i *fakeInput) CursorPosition() (int, int) {
 	return i.cursorX, i.cursorY
 }
@@ -70,11 +73,24 @@ func (i *fakeInput) WindowPosition() (int, int) {
 	return i.windowX, i.windowY
 }
 
-func Test_PET_R08RightMouseButtonClosesApplication(t *testing.T) {
+func Test_PET_R08PlainRightMouseButtonDoesNotCloseApplication(t *testing.T) {
 	m := newTestModel(800, 600)
 	game := &Game{
 		model:      m,
 		input:      &fakeInput{rightPressed: true},
+		positioner: &ignoredPositioner{},
+	}
+
+	if err := game.Update(); err != nil {
+		t.Fatalf("Update error = %v, want nil for plain right click", err)
+	}
+}
+
+func Test_PET_R08CtrlRightMouseButtonClosesApplication(t *testing.T) {
+	m := newTestModel(800, 600)
+	game := &Game{
+		model:      m,
+		input:      &fakeInput{rightPressed: true, ctrlPressed: true},
 		positioner: &ignoredPositioner{},
 	}
 

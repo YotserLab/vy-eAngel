@@ -32,6 +32,7 @@ func (m ebitenMonitor) Size() (int, int, bool) {
 
 type inputProvider interface {
 	IsMouseButtonPressed(button ebiten.MouseButton) bool
+	IsControlPressed() bool
 	CursorPosition() (int, int)
 	WindowPosition() (int, int)
 }
@@ -40,6 +41,10 @@ type ebitenInput struct{}
 
 func (ebitenInput) IsMouseButtonPressed(button ebiten.MouseButton) bool {
 	return ebiten.IsMouseButtonPressed(button)
+}
+
+func (ebitenInput) IsControlPressed() bool {
+	return ebiten.IsKeyPressed(ebiten.KeyControl)
 }
 
 func (ebitenInput) CursorPosition() (int, int) {
@@ -181,7 +186,7 @@ func (g *Game) Update() error {
 	}
 
 	// PET-R08
-	if input.IsMouseButtonPressed(ebiten.MouseButtonRight) {
+	if input.IsMouseButtonPressed(ebiten.MouseButtonRight) && input.IsControlPressed() {
 		return ebiten.Termination
 	}
 

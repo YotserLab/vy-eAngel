@@ -18,7 +18,7 @@
 - `PET-R05` In the sleeping state, the pet remains at the floor for 240 to 600 updates before returning to flying.
 - `PET-R06` While the left mouse button is dragging the pet, autonomous physics is paused and the pet follows cursor-driven window movement when the compositor allows it.
 - `PET-R07` When a drag ends, the pet transitions to falling if above the floor or walking if already at the floor.
-- `PET-R08` Pressing the right mouse button closes the application.
+- `PET-R08` Pressing Ctrl plus the right mouse button closes the application; a plain right mouse click does not close it.
 - `PET-R09` The rendered sprite faces the horizontal movement direction; negative horizontal velocity mirrors the sprite.
 - `PET-R10` {'summary': 'Procedural angel scenes are deterministic and bounded to their declared transparent canvases', 'parts': {'PET-R10a': 'The same pet state, tick, movement direction and alert flag produce the same vector scene graph.', 'PET-R10b': 'The normal vector scene fits within a 96 by 112 pixel transparent canvas.', 'PET-R10c': 'The alert vector scene fits within a 260 by 200 pixel transparent canvas.'}}
 - `PET-R11` Application graphical rendering uses no external image or font asset files at runtime.
@@ -42,7 +42,8 @@
   - Given the angel walked for its bounded duration, when the behavior timer expires, then it flies or sleeps
   - Given the angel slept for its bounded duration, when the timer expires, then it returns to flying
 - `PET-UC04` [P1] User closes the desktop pet (PET-R08)
-  - Given the angel is visible, when the user presses the right mouse button, then the application exits
+  - Given the angel is visible, when the user presses the right mouse button without Ctrl, then the application keeps running
+  - Given the angel is visible, when the user presses Ctrl plus the right mouse button, then the application exits
 - `PET-UC05` [P1] User sees a soft chibi 2D angel instead of blocky pixel art (PET-R10, PET-R11, PET-R15)
   - Given the same behavior state and tick, when the scene is built twice, then both vector scene graphs are identical
   - Given normal rendering, when the scene is measured, then it fits the 96 by 112 transparent canvas
@@ -291,6 +292,7 @@
 - [x] `T25` Add experimental Wayland window interaction backend abstraction (INT-UC04, P3) after T24
 - [x] `T26` Add diagnostic command-line flags for graphical smoke tests (INT-UC05, P3) [parallel] after T25
 - [x] `T27` Clamp expanded alert window inside monitor bounds (INT-UC05, P3) [parallel] after T25
+- [x] `T28` Require Ctrl for direct right-click termination (PET-UC04, P1) **MVP**
 
 ## Changelog (features)
 - `001-autonomous-flight-cycle` [done] Add the missing autonomous flight-to-fall cycle and cruising ascent already approved in the design. (adds: PET-R13, PET-R14)
@@ -303,6 +305,7 @@
 - `008-optional-alert-audio` [done] Add embedded disabled-by-default short trumpet audio with configurable volume for newly visible alerts. (adds: INT-R04, INT-R05)
 - `009-platform-packaging-window-interaction` [done] Add fallback idle providers, monitor selection, Linux packaging, optional autostart, X11 window perching and Wayland backend abstraction. (adds: INT-R06, INT-R07, INT-R08, INT-R09, INT-R10, INT-R11)
 - `010-cli-diagnostics` [done] Add diagnostic command-line flags and clamp the expanded alert window inside monitor bounds. (adds: INT-R12, INT-R13)
+- `011-intentional-exit-shortcut` [done] Require Ctrl plus right click for direct mouse termination so accidental right clicks do not close the pet. (changes: PET-R08)
 
 ---
 Gate status: OK

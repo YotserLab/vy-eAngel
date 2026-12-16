@@ -23,7 +23,7 @@ Implemented behavior:
 - Diagnostic command-line flags: `--test-alert`, `--exit-after=<duration>`, `--no-tray` and `--no-perch`. They affect only the current process and do not overwrite persistent configuration.
 - Linux tray icon uses `fyne.io/systray`. `Baixar mensagens do servidor` remains intentionally disabled because the fixed public URL is still empty; no production network request is made while it is empty.
 - Message sync client/cache are implemented and tested: HTTPS GET only, 5s timeout, 65536-byte cap, validation before activation, no concurrent sync, cache at `os.UserCacheDir()/vy-eangel/messages.json` preferred on later startups.
-- Tray exit and right-click both terminate through the same logical exit request path.
+- Tray exit terminates through the same logical exit request path. Direct mouse termination requires Ctrl plus right click so accidental plain right clicks do not close the pet.
 - If idle, tray, clipboard, audio or window backends are unavailable, the pet continues running without them.
 
 ## Run
@@ -45,7 +45,7 @@ flatpak-spawn --host --directory="$PWD" ./bin/vy-eangel --test-alert --exit-afte
 flatpak-spawn --host --directory="$PWD" ./bin/vy-eangel --test-alert --exit-after=8s --no-tray --no-perch
 ```
 
-The window is transparent, undecorated, floating when the compositor allows it, and skips the taskbar. Left mouse button drags the angel; a short left click waves; right mouse button exits.
+The window is transparent, undecorated, floating when the compositor allows it, and skips the taskbar. Left mouse button drags the angel; a short left click waves; plain right click does not exit. Ctrl plus right mouse button exits intentionally, and tray exit remains available.
 
 ## Verify
 
