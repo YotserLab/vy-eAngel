@@ -401,3 +401,96 @@ T28:
   story: PET-UC04
   rules: [PET-R08]
   files: [internal/pet/game.go, internal/pet/game_test.go]
+T29:
+  status: todo
+  title: Scaffold cross-browser Manifest V3 TypeScript extension
+  story: BRW-UC01
+  rules: [BRW-R01, BRW-R02]
+  decisions: [D12, D18]
+  files:
+  - webextension/package.json
+  - webextension/tsconfig.json
+  - webextension/scripts/build.ts
+  - webextension/manifest.chrome.json
+  - webextension/manifest.firefox.json
+  - webextension/src/content/overlay.ts
+  - webextension/src/content/overlay.test.ts
+T30:
+  status: todo
+  title: Implement browser pet movements reactions and injection policy
+  story: BRW-UC01
+  rules: [BRW-R03, BRW-R03a, BRW-R03b, BRW-R03c, BRW-R04]
+  depends_on: [T29]
+  parallel: true
+  files:
+  - webextension/src/content/petModel.ts
+  - webextension/src/content/petModel.test.ts
+  - webextension/src/content/render.ts
+  - webextension/src/content/render.test.ts
+  - webextension/src/content/overlay.ts
+  - webextension/src/content/overlay.test.ts
+T31:
+  status: todo
+  title: Implement readability extraction idempotency and local fallback summary
+  story: BRW-UC02
+  rules: [BRW-R05, BRW-R06, BRW-R06a, BRW-R06b, BRW-R07]
+  decisions: [D13]
+  depends_on: [T29]
+  parallel: true
+  files:
+  - webextension/src/content/extract.ts
+  - webextension/src/content/extract.test.ts
+  - webextension/src/content/localSummary.ts
+  - webextension/src/content/localSummary.test.ts
+  - webextension/src/background/processing.ts
+  - webextension/src/background/processing.test.ts
+T32:
+  status: todo
+  title: Implement browser speechSynthesis narration and autoplay fallback
+  story: BRW-UC02
+  rules: [BRW-R08, BRW-R09, BRW-R15c]
+  decisions: [D15]
+  depends_on: [T31]
+  files:
+  - webextension/src/content/tts.ts
+  - webextension/src/content/tts.test.ts
+  - webextension/src/content/narrationUi.ts
+  - webextension/src/content/narrationUi.test.ts
+T33:
+  status: todo
+  title: Implement browser action popup and per-origin controls
+  story: BRW-UC04
+  rules: [BRW-R04, BRW-R15, BRW-R15a, BRW-R15c, BRW-R15d]
+  depends_on: [T30, T31]
+  files:
+  - webextension/src/popup/index.ts
+  - webextension/src/popup/popup.test.ts
+  - webextension/src/lib/sitePrefs.ts
+  - webextension/src/lib/sitePrefs.test.ts
+  - webextension/src/background/index.ts
+T34:
+  status: todo
+  title: Implement AI provider configuration help and explicit key storage
+  story: BRW-UC03
+  rules: [BRW-R10, BRW-R11, BRW-R12, BRW-R15b]
+  decisions: [D14, D16, D17]
+  depends_on: [T29]
+  files:
+  - webextension/src/options/index.ts
+  - webextension/src/options/options.test.ts
+  - webextension/src/lib/aiConfig.ts
+  - webextension/src/lib/aiConfig.test.ts
+  - webextension/src/lib/providers.ts
+  - webextension/src/lib/providers.test.ts
+T35:
+  status: todo
+  title: Implement background AI summarization validation retry and fallback
+  story: BRW-UC03
+  rules: [BRW-R13, BRW-R13a, BRW-R13b, BRW-R14, BRW-R14a, BRW-R14b, BRW-R14c]
+  depends_on: [T31, T32, T34]
+  files:
+  - webextension/src/background/aiClient.ts
+  - webextension/src/background/aiClient.test.ts
+  - webextension/src/background/summaryPipeline.ts
+  - webextension/src/background/summaryPipeline.test.ts
+  - webextension/src/background/index.ts

@@ -33,3 +33,10 @@
 - Added diagnostic CLI flags `--test-alert`, `--exit-after=<duration>`, `--no-tray` and `--no-perch`; they are process-local and do not overwrite persistent configuration. Added alert-window origin clamping so the 260x200 alert canvas does not expand off-screen when the pet is near the floor or right edge.
 - Graphical test battery used host `bwrap` with a tmpfs `/dev` and selected device binds to hide `/dev/input`, avoiding the host inotify exhaustion without changing the system. X11 geometry inspection confirmed tray-clicked alert changed the window from 96x112 to 260x200, remained visible across multiple samples and returned to normal after the alert duration. Final gates passed: go test/race/vet/build and vy-spec finish/report/check/trace/validate-code.
 - Changed direct mouse termination per approved UX correction: plain right-click no longer exits the application; Ctrl plus right-click exits intentionally and tray exit remains available. Updated PET-R08, regression tests, HANDOFF and rebuilt the binary. Gates passed after T28.
+
+
+## 2026-12-16
+
+- Planned feature 012 as a draft without implementing code: Chrome/Firefox Manifest V3 TypeScript/Canvas companion overlay, automatic readability-style extraction on visible pages, deterministic local summaries, browser speechSynthesis narration and optional user-configured AI summaries/takeaways.
+- Adversarial review added integration, UI and LGPD checklist coverage because page content may be transmitted to user-selected AI providers. Privacy constraints now require explicit provider acknowledgement, explicit key-storage choice, capped article-only payloads, no form/cookie/storage/history data, local disposal of original extracted text and per-origin controls.
+- Added tasks T29-T35; `check --plan` passes with 6 domains, 98 rules, 43 checklist items, 35 tasks and 12 features. Browser AI configuration and summarization are P1; popup/per-origin controls are P2. Feature 012 remains draft awaiting user approval.

@@ -1,12 +1,12 @@
 # Spec (generated; do not edit)
 
-**Desktop pet for a Linux user who wants a lightweight original angel companion inspired by eSheep with vigilance alerts and tray integration.**  (size M)
+**Angel companion for Linux desktop and browser users who want a lightweight original chibi pet with vigilance alerts and accessible page reading.**  (size M)
 
-**Users:** user: Person running the pet on a local graphical desktop
+**Users:** user: Person running the pet on a local graphical desktop or browser; extension_background: Browser extension background worker acting locally on behalf of the user
 
-**Scope:** animated autonomous angel desktop pet with mouse interaction; procedural chibi vector rendering and expressive companion reactions; varied autonomous actions and flight motion; Linux idle detection and biblical warning balloon alerts; configurable alert themes pagination filtering quiet hours and reference access; Linux tray icon settings test alert download and exit actions; manual HTTPS message synchronization architecture; optional disabled-by-default embedded alert audio; desktop platform packaging monitor selection and fallback idle providers; experimental X11 window interaction and Wayland backend research; small local JSON message cache and application configuration
+**Scope:** animated autonomous angel desktop pet with mouse interaction; procedural chibi vector rendering expressive reactions and varied autonomous motion; Linux idle detection and biblical warning balloon alerts; configurable alert themes pagination filtering quiet hours and reference access; Linux tray icon settings test alert download and exit actions; manual HTTPS message synchronization and small local JSON cache or configuration; optional disabled-by-default embedded alert audio; desktop platform packaging monitor selection and fallback idle providers; experimental X11 window interaction and Wayland backend research; Chrome and Firefox browser extension overlay companion; readability-style automatic page extraction with local summaries and browser TTS; optional user-configured AI summaries and takeaways using external provider APIs
 
-**Out of scope:** external sprite packs; user accounts or multiplayer; automatic or background message synchronization; automatic or background audio playback when alerts are disabled; global input capture or keylogging; window interaction backends for compositors without a supported public API
+**Out of scope:** external sprite packs; user accounts or multiplayer; automatic or background message synchronization; automatic or background audio playback when alerts are disabled; global input capture or keylogging; window interaction backends for compositors without a supported public API; browser overlay outside the active tab or outside the browser window; edge-tts or a self-hosted TTS proxy in the browser extension increment; automatic extraction of form values cookies browser storage or page secrets; readability extraction from PDFs DRM-protected media or non-HTML document viewers; publishing or distributing the extension in browser stores; automatic browser idle-triggered biblical alerts in the first browser extension increment
 
 ## pet (PET) - Autonomous behavior, vector rendering and direct user interaction of the angel desktop pet.
 - **Pet**: x, y, vx, vy, state, tick
@@ -186,6 +186,49 @@
   - Given diagnostic flags, when the app exits, then persistent configuration is unchanged by the flags themselves
   - Given the pet is near the floor or right edge, when an alert appears, then the alert window origin is clamped so the full alert canvas fits the monitor
 
+## browser (BRW) - Chrome and Firefox browser extension companion with overlay pet behavior, page reading, browser TTS and configurable AI summarization.
+- **BrowserPet**: viewport_x, viewport_y, state, tick, visible
+- **PageExtraction**: url, title, content_hash, text, extracted_at
+- **Summary**: mode, text, takeaways, source_hash
+- **TtsPlayback**: state, voice, rate, pitch, volume
+- **AiProviderConfig**: provider, model, endpoint, key_storage, enabled
+- **SitePreference**: origin, pet_enabled, processing_enabled
+- States BrowserPet: hidden -> visible -> dragging -> visible | hidden
+- States TtsPlayback: idle -> speaking -> paused -> speaking -> stopped -> idle
+- States Summary: none -> extracting -> local-ready | ai-ready | failed
+- `BRW-R01` The extension uses one Manifest V3 TypeScript codebase with browser-specific adaptation for Chrome and Firefox.
+- `BRW-R02` The page overlay renders in an isolated shadow DOM canvas fixed to the viewport, never replaces or mutates page content and does not intercept page input outside visible pet or control surfaces.
+- `BRW-R03` {'summary': 'Browser pet behavior preserves the desktop movements and reactions that are possible inside a viewport', 'parts': {'BRW-R03a': 'Browser movement supports flying, falling, walking, sleeping and dragging within viewport bounds.', 'BRW-R03b': 'Browser reactions support blinking, cursor gaze, wave on short click and surprised expression while dragging.', 'BRW-R03c': 'Browser alert scenes show the trumpet and unobstructed biblical balloon inside the viewport overlay.'}}
+- `BRW-R04` Overlay injection is automatic only on normal http or https pages and is disabled on restricted schemes, browser-internal pages and user-blocked origins.
+- `BRW-R05` Page extraction uses readability-style main article extraction and excludes script, style, noscript, iframe, input, textarea, select and contenteditable content.
+- `BRW-R06` {'summary': 'Automatic page processing is bounded, idempotent and user-controllable', 'parts': {'BRW-R06a': 'When a readable page becomes visible, extraction runs automatically; hidden tabs defer processing until visible, and AI processing runs automatically only when a provider is configured and origin processing is enabled.', 'BRW-R06b': 'Automatic extraction and AI processing run at most once per URL plus content hash, with at most one concurrent automatic AI request per browser.'}}
+- `BRW-R07` Without an AI provider, the local fallback summary is deterministic, extractive and limited to at most 5 sentences or 700 characters.
+- `BRW-R08` Narration uses browser speechSynthesis with play, pause, resume and stop controls plus configurable voice, rate, pitch and volume.
+- `BRW-R09` Automatic narration starts only when the browser speech autoplay policy permits it; otherwise the summary displays an explicit listen action.
+- `BRW-R10` AI settings support preset providers Gemini, Groq, OpenRouter, DeepSeek, OpenAI and Mistral, plus one custom OpenAI-compatible endpoint, each with configurable model.
+- `BRW-R11` AI setup provides provider-specific key creation guidance, requires acknowledgement that extracted article text is sent to the selected provider before AI is enabled, and tests connection without exposing or logging the key.
+- `BRW-R12` API keys are stored in browser local storage or sync storage only after explicit user choice and are never written to source code, logs, page DOM or page JavaScript context.
+- `BRW-R13` {'summary': 'AI processing minimizes and disposes of page content safely', 'parts': {'BRW-R13a': 'AI requests contain only extracted article text capped at 12000 characters and never include form values, cookies, storage data, browsing history or page secrets.', 'BRW-R13b': 'Original extracted page text is discarded after processing; only URL, content hash, mode and validated summary data may be cached locally.'}}
+- `BRW-R14` {'summary': 'AI responses and network failures are validated and degrade safely', 'parts': {'BRW-R14a': 'A valid AI result contains a summary of at most 1000 characters and 3 to 5 takeaways of at most 160 characters each, using the detected page language when confidence is sufficient.', 'BRW-R14b': 'AI requests use a 20 second timeout, at most one retry for network or 5xx failures and no retry for 4xx failures.', 'BRW-R14c': 'AI failure falls back to the local extractive summary and shows a non-sensitive error state.'}}
+- `BRW-R15` {'summary': 'Browser controls are complete, accessible and protect processing state', 'parts': {'BRW-R15a': 'The browser action or popup exposes pet visibility, read page, test alert, settings, narration controls, per-origin processing control and confirmed clearing of cached processing data.', 'BRW-R15b': 'AI options validate required provider, model, key storage choice and HTTPS endpoint format before saving, show per-field errors and block duplicate save or test submissions.', 'BRW-R15c': 'Popup, options and narration controls are keyboard accessible, labelled and meet WCAG 2.1 AA contrast.', 'BRW-R15d': 'AI connection tests and page processing expose loading, success, empty and non-sensitive error states.'}}
+
+**Stories:**
+- `BRW-UC01` [P1] User sees and interacts with the angel companion inside browser pages (BRW-R01, BRW-R02, BRW-R03, BRW-R04)
+  - Given a normal https page, when it loads, then the angel overlay appears inside an isolated viewport canvas
+  - Given a browser-internal or blocked page, when it loads, then no overlay is injected
+  - Given the user drags the angel, when it is released, then browser movement resumes within viewport bounds
+- `BRW-UC02` [P1] User receives an accessibility-oriented local page summary narrated by browser TTS without AI (BRW-R05, BRW-R06, BRW-R07, BRW-R08, BRW-R09)
+  - Given no AI provider is configured, when a readable page is processed, then a deterministic extractive summary is produced locally
+  - Given browser TTS permits speech, when narration starts, then the user can pause resume and stop it
+  - Given browser speech requires a user gesture, when automatic narration is blocked, then an explicit listen action is shown
+- `BRW-UC03` [P1] User configures an AI provider and automatically receives page summaries and takeaways (BRW-R10, BRW-R11, BRW-R12, BRW-R13, BRW-R14)
+  - Given a supported provider and key, when the user tests the connection, then success or a non-sensitive error is shown without exposing the key
+  - Given AI is configured, when a readable page is processed, then only capped article text is sent and validated summary plus takeaways are shown
+  - Given the AI request fails, when processing completes, then the local summary remains available
+- `BRW-UC04` [P2] User controls where and how the browser companion operates (BRW-R04, BRW-R15)
+  - Given the popup, when the user disables an origin, then overlay and processing stop for that origin
+  - Given the popup, when the user selects test alert, then the alert preview appears inside the current tab overlay
+
 ## Non-functional
 - `NF01` The application targets the Ebitengine default update cadence of 60 updates per second.
 - `NF02` Runtime dependencies are pinned through go.mod and go.sum, and dependency vulnerability scanning is part of completion verification.
@@ -200,12 +243,20 @@
 - `A06` The initial embedded biblical message library is written in pt-BR because the requesting user interacts in Portuguese.
 - `A07` The user approved planning all proposed enhancements as a roadmap; detailed behavior may still be refined feature by feature before implementation.
 - `A08` New interactive behavior remains local, privacy-preserving and does not capture global input.
+- `A09` Browser pet behavior is reimplemented in TypeScript/Canvas because content-script integration is more reliable than embedding the Go/Ebitengine renderer.
+- `A10` Automatic browser processing is desired after the feature is configured; article extraction still excludes form fields and browser storage.
+- `A11` Browser speechSynthesis voices and autoplay behavior vary by browser and operating system.
+- `A12` AI providers are user-configured, user-paid external services; provider availability and costs are outside the project.
+- `A13` Browser extension activation is automatic on normal http/https pages except blocked origins; users can disable origins from the popup.
+- `A14` The initial browser extension interface copy is pt-BR; it has no date, currency or locale-sensitive numeric formatting.
+- `A15` Automatic browser processing is triggered when a readable tab becomes visible; hidden tabs defer processing to reduce unnecessary cost and data exposure.
+- `A16` The first browser extension increment includes a manual alert preview but not automatic browser idle-triggered biblical alerts.
 
 ## Constraints
 - **team**: 1 developer
 - **budget_monthly**: R$ 0
-- **infra_allowed**: ['local-linux-desktop', 'public-message-download']
-- **infra_forbidden**: ['network-services', 'cloud-infrastructure']
+- **infra_allowed**: ['local-linux-desktop', 'public-message-download', 'browser-extension-apis', 'user-configured-ai-provider-apis']
+- **infra_forbidden**: ['self-hosted-cloud-infrastructure', 'edge-tts-proxy']
 
 ## Technical plan
 - **language**: Go 1.27 toolchain with module target Go 1.25
@@ -213,6 +264,8 @@
 - **desktop-linux**: fyne.io/systray v1.12.2 and github.com/godbus/dbus/v5 v5.2.4
 - **tests**: Go standard testing package and net/http/httptest
 - **build**: go test, go vet and go build
+- **browser-extension**: strict TypeScript, Canvas 2D, WebExtensions Manifest V3, @mozilla/readability and browser speechSynthesis
+- **browser-tests**: Vitest with mocked WebExtension, DOM, fetch and speechSynthesis APIs
 - `D01` Use Ebitengine v2.10.7 for windowing, rendering and input
   - because: portable desktop graphics with transparent undecorated windows; latest stable dependency available
   - rejected: direct X11/xgb or compositor-specific Wayland layer-shell in v1
@@ -232,6 +285,13 @@
   - revisit_when: Windows or macOS tray backends enter scope
 - `D10` Keep the fixed public message URL as an explicit empty constant until it is defined; the download menu item remains visible but disabled and performs no network request.
 - `D11` Use versioned JSON message libraries with local cache fallback so invalid or unreachable downloads never destroy the working embedded library.
+- `D12` Reimplement the browser companion in strict TypeScript with Canvas 2D instead of embedding the Go/Ebitengine renderer, because content-script isolation and browser packaging are simpler and safer.
+- `D13` Use @mozilla/readability article extraction bundled with the extension so page processing works without a remote extraction service.
+- `D14` Send AI requests only from the background service worker; content scripts provide extracted article text and never receive provider keys.
+- `D15` Use browser speechSynthesis as the only narration backend in this increment and explicitly reject edge-tts or a self-hosted TTS proxy.
+- `D16` Isolate each AI provider behind a narrow mockable HTTPS adapter using explicit endpoint, model, timeout and response validation rather than provider SDKs.
+- `D17` Require an explicit local-or-sync storage choice before saving an API key; neither storage location is silently selected.
+- `D18` Request broad http/https host access because the user chose automatic page processing, while excluding restricted schemes and exposing per-origin disable controls.
 
 ## Data model
 - **Pet**: x: float64 horizontal window position in pixels, y: float64 vertical window position in pixels, vx: float64 horizontal velocity in pixels per update, vy: float64 vertical velocity in pixels per update squared integration, state: enum flying falling walking sleeping dragging, tick: integer monotonic behavior tick
@@ -251,6 +311,12 @@
 - **MonitorSelection**: index: selected monitor index, primary: fallback monitor indicator
 - **WindowPerch**: window_id: platform window identifier, x: horizontal geometry, y: vertical geometry, width: window width in pixels
 - **Expression**: state: enum neutral blinking surprised serious yawning, started_tick: integer behavior tick when expression started, duration: integer duration in updates
+- **BrowserPet**: viewport_x: horizontal position inside the viewport in pixels, viewport_y: vertical position inside the viewport in pixels, state: enum hidden visible flying falling walking sleeping dragging, tick: integer monotonic browser behavior tick, visible: boolean whether the overlay is currently shown
+- **PageExtraction**: url: canonical page URL used for idempotency, title: extracted article or page title, content_hash: stable hash of extracted text, text: readability-style article text without form or script content, extracted_at: timestamp of extraction
+- **Summary**: mode: enum local ai, text: validated summary text, takeaways: list of validated takeaway strings, source_hash: hash of the source extraction
+- **TtsPlayback**: state: enum idle speaking paused stopped, voice: selected browser speech voice identifier, rate: numeric speech rate, pitch: numeric speech pitch, volume: numeric volume from 0 to 1
+- **AiProviderConfig**: provider: enum gemini groq openrouter deepseek openai mistral custom, model: provider model identifier, endpoint: HTTPS endpoint or preset identifier, key_storage: enum local sync, enabled: boolean whether automatic AI processing is active
+- **SitePreference**: origin: normalized http or https origin, pet_enabled: boolean whether overlay injection is allowed, processing_enabled: boolean whether extraction and summarization are allowed
 
 ## Contracts
 - Contract `desktop-window`: transparent screen window -> PET-R01, PET-R02, PET-R06, PET-R08, PET-R09, PET-R12
@@ -263,6 +329,11 @@
 - Contract `companion-reactions`: cursor and mouse input -> deterministic expression/reaction overlay -> CMP-R01, CMP-R02, CMP-R03, CMP-R04, CMP-R07
 - Contract `alert-customization`: validated message themes and configuration -> filtered paginated alerts -> ALT-R01, ALT-R02, ALT-R03, ALT-R04, ALT-R05, ALT-R06
 - Contract `desktop-integration`: persistent config -> tray controls platform backends packaging and window interaction -> INT-R01, INT-R02, INT-R03, INT-R04, INT-R05, INT-R06, INT-R07, INT-R08, INT-R09, INT-R10, INT-R11
+- Contract `browser-overlay`: content script -> isolated shadow DOM Canvas 2D viewport overlay -> BRW-R01, BRW-R02, BRW-R03, BRW-R04
+- Contract `page-reading`: content script DOM extraction -> idempotent local summary -> BRW-R05, BRW-R06, BRW-R07
+- Contract `browser-tts`: validated summary -> browser speechSynthesis controls -> BRW-R08, BRW-R09
+- Contract `ai-summary`: extracted article text -> background provider adapter -> validated summary and takeaways -> BRW-R10, BRW-R11, BRW-R12, BRW-R13, BRW-R14
+- Contract `browser-popup`: browser action -> overlay processing narration and per-origin controls -> BRW-R15
 
 ## Tasks (dependency order; MVP = P1)
 - [x] `T01` Set up Go module with pinned Ebitengine dependency (setup, -)
@@ -293,6 +364,13 @@
 - [x] `T26` Add diagnostic command-line flags for graphical smoke tests (INT-UC05, P3) [parallel] after T25
 - [x] `T27` Clamp expanded alert window inside monitor bounds (INT-UC05, P3) [parallel] after T25
 - [x] `T28` Require Ctrl for direct right-click termination (PET-UC04, P1) **MVP**
+- [ ] `T29` Scaffold cross-browser Manifest V3 TypeScript extension (BRW-UC01, P1) **MVP**
+- [ ] `T30` Implement browser pet movements reactions and injection policy (BRW-UC01, P1) **MVP** [parallel] after T29
+- [ ] `T31` Implement readability extraction idempotency and local fallback summary (BRW-UC02, P1) **MVP** [parallel] after T29
+- [ ] `T32` Implement browser speechSynthesis narration and autoplay fallback (BRW-UC02, P1) **MVP** after T31
+- [ ] `T33` Implement browser action popup and per-origin controls (BRW-UC04, P2) after T30, T31
+- [ ] `T34` Implement AI provider configuration help and explicit key storage (BRW-UC03, P1) **MVP** after T29
+- [ ] `T35` Implement background AI summarization validation retry and fallback (BRW-UC03, P1) **MVP** after T31, T32, T34
 
 ## Changelog (features)
 - `001-autonomous-flight-cycle` [done] Add the missing autonomous flight-to-fall cycle and cruising ascent already approved in the design. (adds: PET-R13, PET-R14)
@@ -306,6 +384,7 @@
 - `009-platform-packaging-window-interaction` [done] Add fallback idle providers, monitor selection, Linux packaging, optional autostart, X11 window perching and Wayland backend abstraction. (adds: INT-R06, INT-R07, INT-R08, INT-R09, INT-R10, INT-R11)
 - `010-cli-diagnostics` [done] Add diagnostic command-line flags and clamp the expanded alert window inside monitor bounds. (adds: INT-R12, INT-R13)
 - `011-intentional-exit-shortcut` [done] Require Ctrl plus right click for direct mouse termination so accidental right clicks do not close the pet. (changes: PET-R08)
+- `012-browser-ai-companion` [draft] Add a Chrome/Firefox browser companion with overlay pet behavior, automatic readability-style page processing, browser TTS accessibility narration and optional user-configured AI summaries. (adds: BRW-R01, BRW-R02, BRW-R03, BRW-R03a, BRW-R03b, BRW-R03c, BRW-R04, BRW-R05, BRW-R06, BRW-R06a, BRW-R06b, BRW-R07, BRW-R08, BRW-R09, BRW-R10, BRW-R11, BRW-R12, BRW-R13, BRW-R13a, BRW-R13b, BRW-R14, BRW-R14a, BRW-R14b, BRW-R14c, BRW-R15, BRW-R15a, BRW-R15b, BRW-R15c, BRW-R15d)
 
 ---
 Gate status: OK

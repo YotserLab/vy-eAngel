@@ -2,22 +2,53 @@
 
 # --- pack base: always (every app)
 base.01: "yes A01"   # Who are the actors/roles and what can each one do?
-base.02: "yes PET-R01, PET-R03, PET-R04, DSK-R03, DSK-R09"   # What is the main end-to-end flow (happy path)?
-base.03: "yes PET-R03, PET-R04, PET-R05, PET-R07, DSK-R04, DSK-R06"   # Which entities have a lifecycle and which transitions are forbidden?
-base.04: "yes PET-R10, DSK-R07"   # Which data is required, unique or validated (format, limits)?
-base.05: "yes PET-R12, DSK-R02b, DSK-R07b, DSK-R08, NF03"   # What happens on failures (validation, network, external service) and what does the user see?
+base.02: "yes PET-R01, PET-R03, PET-R04, DSK-R03, DSK-R09, BRW-R04, BRW-R06a, BRW-R08"   # What is the main end-to-end flow (happy path)?
+base.03: "yes PET-R03, PET-R04, PET-R05, PET-R07, DSK-R04, DSK-R06, BRW-R03a, BRW-R08"   # Which entities have a lifecycle and which transitions are forbidden?
+base.04: "yes PET-R10, DSK-R07, BRW-R14a, BRW-R15b"   # Which data is required, unique or validated (format, limits)?
+base.05: "yes PET-R12, DSK-R02b, DSK-R07b, DSK-R08, NF03, BRW-R14c, BRW-R15d"   # What happens on failures (validation, network, external service) and what does the user see?
 base.06: "na: there are no destructive operations besides closing the app"   # Are there destructive operations? Soft or hard delete, and is there a confirmation?
 base.07: "na: no money, dates, rounding or currency"   # Are there calculations or sensitive values (money, dates, rounding, currency)?
-base.08: "yes PET-R01, PET-R10, DSK-R07"   # How does the first access / empty state behave?
-base.09: "yes PET-R11, DSK-R10, NF02"   # How is the app configured and deployed (variables, secrets, environments)?
-base.10: "yes PET-R01, PET-R03, PET-R06, PET-R08, DSK-R03, DSK-R09"   # What is the MVP definition of done (what must work to ship)?
+base.08: "yes PET-R01, PET-R10, DSK-R07, BRW-R04, BRW-R09"   # How does the first access / empty state behave?
+base.09: "yes PET-R11, DSK-R10, NF02, BRW-R10, BRW-R12"   # How is the app configured and deployed (variables, secrets, environments)?
+base.10: "yes PET-R01, PET-R03, PET-R06, PET-R08, DSK-R03, DSK-R09, BRW-R01, BRW-R03a, BRW-R07, BRW-R08"   # What is the MVP definition of done (what must work to ship)?
 
 # --- pack security: always (every app)
-security.01: "yes DSK-R07, DSK-R12a, DSK-R12c"   # Is every external input validated on the server (type, size, format)?
+security.01: "yes DSK-R07, DSK-R12a, DSK-R12c, BRW-R05, BRW-R13a, BRW-R14a"   # Is every external input validated on the server (type, size, format)?
 security.02: "na: single-user local app without backend authorization"   # Is authorization checked per resource/action in the backend, not just hidden in the UI?
-security.03: "na: the application requires no secrets or keys"   # Are secrets and keys kept out of the code and the repository?
-security.04: "na: no SQL, shell execution or rendered HTML; downloaded JSON is data-only and rendered as desktop text"   # Protection against injection (SQL/command) and XSS in rendered output?
+security.03: "yes BRW-R12"   # Are secrets and keys kept out of the code and the repository?
+security.04: "yes BRW-R02, BRW-R05"   # Protection against injection (SQL/command) and XSS in rendered output?
 security.05: "na: no session mechanism, cookies or browser origin model"   # CSRF/CORS/cookies (HttpOnly, Secure, SameSite) defined for the session mechanism used?
-security.06: "yes DSK-R12b"   # Rate limit or abuse protection on sensitive endpoints?
-security.07: "na: no sensitive data is processed or logged"   # Is sensitive data masked in logs and error responses?
+security.06: "yes DSK-R12b, BRW-R06b"   # Rate limit or abuse protection on sensitive endpoints?
+security.07: "yes BRW-R12, BRW-R13, BRW-R14c"   # Is sensitive data masked in logs and error responses?
 security.08: "yes NF02"   # Are dependencies pinned and is there a plan to patch vulnerabilities?
+
+# --- pack integrations: external APIs, webhooks or services
+integrations.01: "yes BRW-R10"   # Which external systems and what is each one used for?
+integrations.02: "yes BRW-R10, BRW-R11, BRW-R12"   # Authentication, usage limits and credential rotation?
+integrations.03: "yes BRW-R14b"   # Timeout, retry with backoff and idempotency in calls?
+integrations.04: "yes BRW-R14c"   # Behavior when the external service is down (fallback/degradation)?
+integrations.05: "na: the extension receives no incoming webhooks"   # Incoming webhooks: signature, ordering and duplicate events?
+integrations.06: "na: the extension sends AI requests but no outgoing webhooks"   # Outgoing webhooks: retries, permanent failures and visibility to the user?
+integrations.07: "yes D16"   # Sandbox/mocks for development and testing?
+integrations.08: "yes D16"   # Third-party versioning and contract changes?
+
+# --- pack ui: app with a user interface
+ui.01: "yes BRW-R15d"   # Do all screens have loading, empty, error and success states?
+ui.02: "yes BRW-R15b"   # Form validation: when does it happen and are there per-field messages?
+ui.03: "yes BRW-R15a"   # Do destructive actions ask for confirmation and allow undo when possible?
+ui.04: "yes BRW-R15b"   # Is double click/resubmission blocked during the request?
+ui.05: "na: browser extension has no protected routes login redirect or 404 pages"   # Protected routes, post-login redirect and 404 page?
+ui.06: "yes BRW-R15c"   # Responsiveness (mobile) and basic accessibility (keyboard, contrast, labels)?
+ui.07: "yes A14"   # Language and formats (locale, date, currency); is i18n planned?
+ui.08: "na: browser extension has no expiring user session"   # Session expired in the middle of an action: what happens to what the user typed?
+
+# --- pack lgpd: personal data of people in Brazil (LGPD)
+lgpd.01: "yes BRW-R05, BRW-R13a"   # Which personal data is collected and for what purpose (inventory)?
+lgpd.02: "yes BRW-R11"   # Legal basis or consent: how is it requested and recorded?
+lgpd.03: "na: no central collection or account exists; page content remains in the user browser and generated summaries are visible locally"   # Can the data subject access/export their data?
+lgpd.04: "yes BRW-R15a"   # Can the data subject correct and delete/anonymize their data? Effects on linked records?
+lgpd.05: "yes BRW-R13b, BRW-R15a"   # Retention period per data type?
+lgpd.06: "yes BRW-R11, BRW-R13a"   # Sharing with third parties/processors and where is the data stored?
+lgpd.07: "yes BRW-R12, BRW-R13a"   # Logs and analytics free of unnecessary personal data?
+lgpd.08: "na: no accounts profiles or minor-directed service are provided"   # Minors: does the audience include them? Consent rules?
+lgpd.09: "na: no central service or controller-managed personal data store exists; external provider incidents are governed by the user-selected provider"   # Data subject contact channel and security incident procedure?

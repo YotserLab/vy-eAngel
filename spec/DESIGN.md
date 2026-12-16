@@ -1,6 +1,6 @@
 # Design (generated; do not edit)
 
-> Desktop pet for a Linux user who wants a lightweight original angel companion inspired by eSheep with vigilance alerts and tray integration.  (size M)
+> Angel companion for Linux desktop and browser users who want a lightweight original chibi pet with vigilance alerts and accessible page reading.  (size M)
 
 ## Architecture
 
@@ -11,6 +11,8 @@
 - **desktop-linux**: fyne.io/systray v1.12.2 and github.com/godbus/dbus/v5 v5.2.4
 - **tests**: Go standard testing package and net/http/httptest
 - **build**: go test, go vet and go build
+- **browser-extension**: strict TypeScript, Canvas 2D, WebExtensions Manifest V3, @mozilla/readability and browser speechSynthesis
+- **browser-tests**: Vitest with mocked WebExtension, DOM, fetch and speechSynthesis APIs
 
 **Structure:**
 
@@ -44,6 +46,13 @@
 - `internal/audio/audio.go`
 - `internal/window/perch.go`
 - `packaging/vy-eangel.desktop`
+- `webextension/package.json`
+- `webextension/tsconfig.json`
+- `webextension/src/content/overlay.ts`
+- `webextension/src/content/extract.ts`
+- `webextension/src/background/index.ts`
+- `webextension/src/popup/index.ts`
+- `webextension/src/options/index.ts`
 
 **External systems:**
 
@@ -51,6 +60,13 @@
 - gnome-mutter-idle-monitor
 - status-notifier-host
 - public-message-server
+- gemini-api
+- groq-api
+- openrouter-api
+- deepseek-api
+- openai-api
+- mistral-api
+- custom-openai-compatible-api
 
 ## Decisions
 
@@ -83,6 +99,13 @@
 
 - **D10**: Keep the fixed public message URL as an explicit empty constant until it is defined; the download menu item remains visible but disabled and performs no network request.
 - **D11**: Use versioned JSON message libraries with local cache fallback so invalid or unreachable downloads never destroy the working embedded library.
+- **D12**: Reimplement the browser companion in strict TypeScript with Canvas 2D instead of embedding the Go/Ebitengine renderer, because content-script isolation and browser packaging are simpler and safer.
+- **D13**: Use @mozilla/readability article extraction bundled with the extension so page processing works without a remote extraction service.
+- **D14**: Send AI requests only from the background service worker; content scripts provide extracted article text and never receive provider keys.
+- **D15**: Use browser speechSynthesis as the only narration backend in this increment and explicitly reject edge-tts or a self-hosted TTS proxy.
+- **D16**: Isolate each AI provider behind a narrow mockable HTTPS adapter using explicit endpoint, model, timeout and response validation rather than provider SDKs.
+- **D17**: Require an explicit local-or-sync storage choice before saving an API key; neither storage location is silently selected.
+- **D18**: Request broad http/https host access because the user chose automatic page processing, while excluding restricted schemes and exposing per-origin disable controls.
 
 ## Data Model
 
@@ -154,6 +177,30 @@ Fields: window_id: platform window identifier, x: horizontal geometry, y: vertic
 
 Fields: state: enum neutral blinking surprised serious yawning, started_tick: integer behavior tick when expression started, duration: integer duration in updates
 
+### BrowserPet
+
+Fields: viewport_x: horizontal position inside the viewport in pixels, viewport_y: vertical position inside the viewport in pixels, state: enum hidden visible flying falling walking sleeping dragging, tick: integer monotonic browser behavior tick, visible: boolean whether the overlay is currently shown
+
+### PageExtraction
+
+Fields: url: canonical page URL used for idempotency, title: extracted article or page title, content_hash: stable hash of extracted text, text: readability-style article text without form or script content, extracted_at: timestamp of extraction
+
+### Summary
+
+Fields: mode: enum local ai, text: validated summary text, takeaways: list of validated takeaway strings, source_hash: hash of the source extraction
+
+### TtsPlayback
+
+Fields: state: enum idle speaking paused stopped, voice: selected browser speech voice identifier, rate: numeric speech rate, pitch: numeric speech pitch, volume: numeric volume from 0 to 1
+
+### AiProviderConfig
+
+Fields: provider: enum gemini groq openrouter deepseek openai mistral custom, model: provider model identifier, endpoint: HTTPS endpoint or preset identifier, key_storage: enum local sync, enabled: boolean whether automatic AI processing is active
+
+### SitePreference
+
+Fields: origin: normalized http or https origin, pet_enabled: boolean whether overlay injection is allowed, processing_enabled: boolean whether extraction and summarization are allowed
+
 
 ## Data Flows
 
@@ -181,6 +228,24 @@ Fields: state: enum neutral blinking surprised serious yawning, started_tick: in
 
 **on failure: keep active library**
 
+### browser-overlay-load
+
+**Happy path:** normal http/https page -> content script [BRW-R04] -> shadow DOM canvas [BRW-R02] -> browser pet state machine [BRW-R03]
+
+**on restricted or blocked origin: no overlay**
+
+### local-page-reading
+
+**Happy path:** readable DOM -> article extraction [BRW-R05] -> URL plus content hash idempotency [BRW-R06] -> deterministic local summary [BRW-R07] -> speechSynthesis [BRW-R08]
+
+**on speech autoplay refusal: explicit listen action [BRW-R09]**
+
+### ai-page-reading
+
+**Happy path:** extracted article text [BRW-R13] -> background provider adapter [BRW-R14b] -> response validation [BRW-R14a] -> overlay summary and takeaways
+
+**on failure: local summary fallback [BRW-R14c]**
+
 
 ## Interfaces
 
@@ -194,6 +259,11 @@ Fields: state: enum neutral blinking surprised serious yawning, started_tick: in
 - `companion-reactions`: cursor and mouse input -> deterministic expression/reaction overlay -> CMP-R01, CMP-R02, CMP-R03, CMP-R04, CMP-R07
 - `alert-customization`: validated message themes and configuration -> filtered paginated alerts -> ALT-R01, ALT-R02, ALT-R03, ALT-R04, ALT-R05, ALT-R06
 - `desktop-integration`: persistent config -> tray controls platform backends packaging and window interaction -> INT-R01, INT-R02, INT-R03, INT-R04, INT-R05, INT-R06, INT-R07, INT-R08, INT-R09, INT-R10, INT-R11
+- `browser-overlay`: content script -> isolated shadow DOM Canvas 2D viewport overlay -> BRW-R01, BRW-R02, BRW-R03, BRW-R04
+- `page-reading`: content script DOM extraction -> idempotent local summary -> BRW-R05, BRW-R06, BRW-R07
+- `browser-tts`: validated summary -> browser speechSynthesis controls -> BRW-R08, BRW-R09
+- `ai-summary`: extracted article text -> background provider adapter -> validated summary and takeaways -> BRW-R10, BRW-R11, BRW-R12, BRW-R13, BRW-R14
+- `browser-popup`: browser action -> overlay processing narration and per-origin controls -> BRW-R15
 
 ## Error Handling
 
@@ -206,6 +276,12 @@ Fields: state: enum neutral blinking surprised serious yawning, started_tick: in
 **message-data:** reject invalid oversized or corrupt message data and preserve the current active library
 
 **tray-backend:** run without a tray when StatusNotifier registration fails; right-click exit remains available
+
+**browser-content:** extraction or injection failures leave the page unchanged and hide only the overlay feature that failed
+
+**browser-ai:** provider errors never expose keys or raw responses; use timeout retry validation and local-summary fallback
+
+**browser-tts:** unsupported or blocked speech shows manual controls or an unavailable state without failing extraction
 
 
 ---

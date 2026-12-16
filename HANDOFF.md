@@ -2,7 +2,15 @@
 
 ## Current state
 
-vy-eAngel is a Go desktop pet using Ebitengine v2.10.7. The chibi vector visual, biblical idle alerts, Linux tray integration, manual message-sync architecture and the approved enhancement roadmap are implemented. The vy-spec gate is finished: 25 tasks done and 67 rules with code/test traceability.
+vy-eAngel is a Go desktop pet using Ebitengine v2.10.7. The chibi vector visual, biblical idle alerts, Linux tray integration, manual message-sync architecture, enhancement roadmap, diagnostic flags and intentional-exit shortcut are implemented through T28. Feature 012, the browser AI companion extension, is planned as a draft but not implemented: T29-T35 remain todo.
+
+Planned browser extension state:
+
+- Feature `012-browser-ai-companion` is draft. It adds a Chrome/Firefox Manifest V3 TypeScript/Canvas companion overlay, automatic readability-style extraction on visible normal http/https pages, deterministic local summaries, browser speechSynthesis narration and optional user-configured AI summaries/takeaways.
+- Planned AI providers: Gemini, Groq, OpenRouter, DeepSeek, OpenAI, Mistral and one custom OpenAI-compatible HTTPS endpoint. Provider keys are saved only after explicit local-or-sync storage choice; AI calls are isolated in the extension background worker.
+- Privacy safeguards in the draft: no form values, cookies, browser storage, history or page secrets; extracted article text capped at 12000 characters; original extracted text discarded after processing; broad host access is required because automatic processing was chosen; per-origin disable and confirmed cache clearing are planned.
+- Browser TTS is the only narration backend in this increment. edge-tts and a self-hosted TTS proxy are explicitly out of scope.
+- The first browser increment includes manual alert preview but not automatic browser idle-triggered biblical alerts.
 
 Implemented behavior:
 
@@ -69,6 +77,7 @@ uv run /var/home/can/.var/app/ai.devin.Desktop/config/devin/skills/vy-spec/scrip
 
 ## Possible next steps
 
+- Review and approve feature 012, then implement T29-T35. First task: T29, cross-browser Manifest V3 TypeScript extension scaffold.
 - Configure the fixed public HTTPS message URL, then enable the tray download item.
 - Add tray UI controls for theme filter, quiet hours, sound and monitor selection if desired; these are currently persistent config-file settings.
 - Improve X11 perch behavior with real window-close/move tracking and multi-monitor coordinate validation.

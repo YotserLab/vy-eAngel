@@ -1,21 +1,22 @@
 spec_version: 3
 size: M
-vision: Desktop pet for a Linux user who wants a lightweight original angel companion
-  inspired by eSheep with vigilance alerts and tray integration.
+vision: Angel companion for Linux desktop and browser users who want a lightweight original chibi pet with vigilance alerts and accessible page reading.
 users:
-  user: Person running the pet on a local graphical desktop
+  user: Person running the pet on a local graphical desktop or browser
+  extension_background: Browser extension background worker acting locally on behalf of the user
 scope:
 - animated autonomous angel desktop pet with mouse interaction
-- procedural chibi vector rendering and expressive companion reactions
-- varied autonomous actions and flight motion
+- procedural chibi vector rendering expressive reactions and varied autonomous motion
 - Linux idle detection and biblical warning balloon alerts
 - configurable alert themes pagination filtering quiet hours and reference access
 - Linux tray icon settings test alert download and exit actions
-- manual HTTPS message synchronization architecture
+- manual HTTPS message synchronization and small local JSON cache or configuration
 - optional disabled-by-default embedded alert audio
 - desktop platform packaging monitor selection and fallback idle providers
 - experimental X11 window interaction and Wayland backend research
-- small local JSON message cache and application configuration
+- Chrome and Firefox browser extension overlay companion
+- readability-style automatic page extraction with local summaries and browser TTS
+- optional user-configured AI summaries and takeaways using external provider APIs
 out_of_scope:
 - external sprite packs
 - user accounts or multiplayer
@@ -23,12 +24,19 @@ out_of_scope:
 - automatic or background audio playback when alerts are disabled
 - global input capture or keylogging
 - window interaction backends for compositors without a supported public API
+- browser overlay outside the active tab or outside the browser window
+- edge-tts or a self-hosted TTS proxy in the browser extension increment
+- automatic extraction of form values cookies browser storage or page secrets
+- readability extraction from PDFs DRM-protected media or non-HTML document viewers
+- publishing or distributing the extension in browser stores
+- automatic browser idle-triggered biblical alerts in the first browser extension increment
 domains:
 - pet
 - desktop
 - companion
 - alerts
 - integration
+- browser
 non_functional:
   NF01: The application targets the Ebitengine default update cadence of 60 updates
     per second.
@@ -41,9 +49,11 @@ constraints:
   infra_allowed:
   - local-linux-desktop
   - public-message-download
+  - browser-extension-apis
+  - user-configured-ai-provider-apis
   infra_forbidden:
-  - network-services
-  - cloud-infrastructure
+  - self-hosted-cloud-infrastructure
+  - edge-tts-proxy
 assumptions:
   A01: Single-user local desktop application with no login.
   A02: The Wayland compositor may ignore window positioning or always-on-top requests.
@@ -58,16 +68,21 @@ assumptions:
     behavior may still be refined feature by feature before implementation.
   A08: New interactive behavior remains local, privacy-preserving and does not capture
     global input.
+  A09: Browser pet behavior is reimplemented in TypeScript/Canvas because content-script integration is more reliable than embedding the Go/Ebitengine renderer.
+  A10: Automatic browser processing is desired after the feature is configured; article extraction still excludes form fields and browser storage.
+  A11: Browser speechSynthesis voices and autoplay behavior vary by browser and operating system.
+  A12: AI providers are user-configured, user-paid external services; provider availability and costs are outside the project.
+  A13: Browser extension activation is automatic on normal http/https pages except blocked origins; users can disable origins from the popup.
+  A14: The initial browser extension interface copy is pt-BR; it has no date, currency or locale-sensitive numeric formatting.
+  A15: Automatic browser processing is triggered when a readable tab becomes visible; hidden tabs defer processing to reduce unnecessary cost and data exposure.
+  A16: The first browser extension increment includes a manual alert preview but not automatic browser idle-triggered biblical alerts.
 open_questions: []
 discarded_packs:
-  ui: web-oriented form and session checklist does not fit this desktop pet
   api: local desktop pet exposes no client API
   audit: no sensitive administrative or financial actions
   auth: single-user local app has no login or identified accounts
   data: no business database; small local JSON cache/config covered by domain rules
   files: no user file upload or generated file workflow
-  integrations: only one manual public HTTPS download already covered by DSK rules
-  lgpd: no personal data is collected or transmitted
   listings: no searchable listing screens or endpoints
   multi-tenant: single-user local application
   notifications: visual local pet alerts are domain behavior, not email push SMS or

@@ -1,0 +1,97 @@
+domain: browser
+prefix: BRW
+summary: Chrome and Firefox browser extension companion with overlay pet behavior, page reading, browser TTS and configurable AI summarization.
+entities:
+  BrowserPet: [viewport_x, viewport_y, state, tick, visible]
+  PageExtraction: [url, title, content_hash, text, extracted_at]
+  Summary: [mode, text, takeaways, source_hash]
+  TtsPlayback: [state, voice, rate, pitch, volume]
+  AiProviderConfig: [provider, model, endpoint, key_storage, enabled]
+  SitePreference: [origin, pet_enabled, processing_enabled]
+states:
+  BrowserPet: "hidden -> visible -> dragging -> visible | hidden"
+  TtsPlayback: "idle -> speaking -> paused -> speaking -> stopped -> idle"
+  Summary: "none -> extracting -> local-ready | ai-ready | failed"
+permissions:
+  user: [enable_pet, interact_with_pet, read_page, configure_ai, choose_key_storage, control_site_access, control_narration]
+  extension_background: [process_extraction, request_ai, validate_ai_response]
+rules:
+  BRW-R01: The extension uses one Manifest V3 TypeScript codebase with browser-specific adaptation for Chrome and Firefox.
+  BRW-R02: The page overlay renders in an isolated shadow DOM canvas fixed to the viewport, never replaces or mutates page content and does not intercept page input outside visible pet or control surfaces.
+  BRW-R03:
+    summary: Browser pet behavior preserves the desktop movements and reactions that are possible inside a viewport
+    parts:
+      BRW-R03a: Browser movement supports flying, falling, walking, sleeping and dragging within viewport bounds.
+      BRW-R03b: Browser reactions support blinking, cursor gaze, wave on short click and surprised expression while dragging.
+      BRW-R03c: Browser alert scenes show the trumpet and unobstructed biblical balloon inside the viewport overlay.
+  BRW-R04: Overlay injection is automatic only on normal http or https pages and is disabled on restricted schemes, browser-internal pages and user-blocked origins.
+  BRW-R05: Page extraction uses readability-style main article extraction and excludes script, style, noscript, iframe, input, textarea, select and contenteditable content.
+  BRW-R06:
+    summary: Automatic page processing is bounded, idempotent and user-controllable
+    parts:
+      BRW-R06a: When a readable page becomes visible, extraction runs automatically; hidden tabs defer processing until visible, and AI processing runs automatically only when a provider is configured and origin processing is enabled.
+      BRW-R06b: Automatic extraction and AI processing run at most once per URL plus content hash, with at most one concurrent automatic AI request per browser.
+  BRW-R07: Without an AI provider, the local fallback summary is deterministic, extractive and limited to at most 5 sentences or 700 characters.
+  BRW-R08: Narration uses browser speechSynthesis with play, pause, resume and stop controls plus configurable voice, rate, pitch and volume.
+  BRW-R09: Automatic narration starts only when the browser speech autoplay policy permits it; otherwise the summary displays an explicit listen action.
+  BRW-R10: AI settings support preset providers Gemini, Groq, OpenRouter, DeepSeek, OpenAI and Mistral, plus one custom OpenAI-compatible endpoint, each with configurable model.
+  BRW-R11: AI setup provides provider-specific key creation guidance, requires acknowledgement that extracted article text is sent to the selected provider before AI is enabled, and tests connection without exposing or logging the key.
+  BRW-R12: API keys are stored in browser local storage or sync storage only after explicit user choice and are never written to source code, logs, page DOM or page JavaScript context.
+  BRW-R13:
+    summary: AI processing minimizes and disposes of page content safely
+    parts:
+      BRW-R13a: AI requests contain only extracted article text capped at 12000 characters and never include form values, cookies, storage data, browsing history or page secrets.
+      BRW-R13b: Original extracted page text is discarded after processing; only URL, content hash, mode and validated summary data may be cached locally.
+  BRW-R14:
+    summary: AI responses and network failures are validated and degrade safely
+    parts:
+      BRW-R14a: A valid AI result contains a summary of at most 1000 characters and 3 to 5 takeaways of at most 160 characters each, using the detected page language when confidence is sufficient.
+      BRW-R14b: AI requests use a 20 second timeout, at most one retry for network or 5xx failures and no retry for 4xx failures.
+      BRW-R14c: AI failure falls back to the local extractive summary and shows a non-sensitive error state.
+  BRW-R15:
+    summary: Browser controls are complete, accessible and protect processing state
+    parts:
+      BRW-R15a: The browser action or popup exposes pet visibility, read page, test alert, settings, narration controls, per-origin processing control and confirmed clearing of cached processing data.
+      BRW-R15b: AI options validate required provider, model, key storage choice and HTTPS endpoint format before saving, show per-field errors and block duplicate save or test submissions.
+      BRW-R15c: Popup, options and narration controls are keyboard accessible, labelled and meet WCAG 2.1 AA contrast.
+      BRW-R15d: AI connection tests and page processing expose loading, success, empty and non-sensitive error states.
+use_cases:
+  BRW-UC01:
+    priority: P1
+    story: User sees and interacts with the angel companion inside browser pages
+    rules: [BRW-R01, BRW-R02, BRW-R03, BRW-R04]
+    acceptance:
+      - "Given a normal https page, when it loads, then the angel overlay appears inside an isolated viewport canvas"
+      - "Given a browser-internal or blocked page, when it loads, then no overlay is injected"
+      - "Given the user drags the angel, when it is released, then browser movement resumes within viewport bounds"
+  BRW-UC02:
+    priority: P1
+    story: User receives an accessibility-oriented local page summary narrated by browser TTS without AI
+    rules: [BRW-R05, BRW-R06, BRW-R07, BRW-R08, BRW-R09]
+    acceptance:
+      - "Given no AI provider is configured, when a readable page is processed, then a deterministic extractive summary is produced locally"
+      - "Given browser TTS permits speech, when narration starts, then the user can pause resume and stop it"
+      - "Given browser speech requires a user gesture, when automatic narration is blocked, then an explicit listen action is shown"
+  BRW-UC03:
+    priority: P1
+    story: User configures an AI provider and automatically receives page summaries and takeaways
+    rules: [BRW-R10, BRW-R11, BRW-R12, BRW-R13, BRW-R14]
+    acceptance:
+      - "Given a supported provider and key, when the user tests the connection, then success or a non-sensitive error is shown without exposing the key"
+      - "Given AI is configured, when a readable page is processed, then only capped article text is sent and validated summary plus takeaways are shown"
+      - "Given the AI request fails, when processing completes, then the local summary remains available"
+  BRW-UC04:
+    priority: P2
+    story: User controls where and how the browser companion operates
+    rules: [BRW-R04, BRW-R15]
+    acceptance:
+      - "Given the popup, when the user disables an origin, then overlay and processing stop for that origin"
+      - "Given the popup, when the user selects test alert, then the alert preview appears inside the current tab overlay"
+edge_cases:
+- Browser-internal or restricted page -> BRW-R04
+- Page has no readable article content -> BRW-R05
+- Same URL content changes -> BRW-R06
+- Browser blocks automatic speech -> BRW-R09
+- AI key missing invalid or revoked -> BRW-R14
+- AI returns malformed or oversized output -> BRW-R14
+- User blocks an origin after processing started -> BRW-R15
