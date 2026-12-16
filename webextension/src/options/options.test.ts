@@ -117,3 +117,52 @@ describe('AI options page', () => {
     release();
   });
 });
+
+describe('external TTS options section', () => {
+  it('TTS-R01 renders the optional external voice section disabled by default with neural voice hints', () => {
+    const { api } = browserApiMock();
+    const root = document.createElement('main');
+    new OptionsController(root, api);
+
+    expect(root.textContent).toContain('Voz neural externa (opcional)');
+    expect(root.textContent).toContain('pt-BR-FranciscaNeural');
+    expect(root.textContent).toContain('Azure Speech oficial');
+    expect((root.querySelector('input[name="ttsEnabled"]') as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('TTS-R03 requires consent and explicit storage before saving enabled external voice', async () => {
+    const { api, localData } = browserApiMock();
+    const root = document.createElement('main');
+    const controller = new OptionsController(root, api);
+    (root.querySelector('input[name="ttsVoice"]') as HTMLInputElement).value = 'pt-BR-FranciscaNeural';
+    (root.querySelector('input[name="ttsRegion"]') as HTMLInputElement).value = 'brazilsouth';
+    (root.querySelector('input[name="ttsApiKey"]') as HTMLInputElement).value = 'azure-key';
+    (root.querySelector('input[name="ttsEnabled"]') as HTMLInputElement).checked = true;
+    (root.querySelector('select[name="ttsProviderKind"]') as HTMLSelectElement).value = 'azure-speech';
+
+    await controller.submitTts(false);
+
+    expect(root.textContent).toContain('Confirme que entendeu o envio do texto narrado');
+    expect(localData.externalTtsConfig).toBeUndefined();
+  });
+
+  it('TTS-R02c saves a valid Azure configuration and clears the key input', async () => {
+    const { api, localData } = browserApiMock();
+    const root = document.createElement('main');
+    const controller = new OptionsController(root, api);
+    (root.querySelector('select[name="ttsProviderKind"]') as HTMLSelectElement).value = 'azure-speech';
+    (root.querySelector('input[name="ttsVoice"]') as HTMLInputElement).value = 'pt-BR-AntonioNeural';
+    (root.querySelector('input[name="ttsRegion"]') as HTMLInputElement).value = 'brazilsouth';
+    (root.querySelector('input[name="ttsApiKey"]') as HTMLInputElement).value = 'azure-key-secret';
+    (root.querySelector('input[name="ttsEnabled"]') as HTMLInputElement).checked = true;
+    (root.querySelector('input[name="ttsConsented"]') as HTMLInputElement).checked = true;
+    (root.querySelector('input[name="ttsKeyStorage"][value="local"]') as HTMLInputElement).checked = true;
+
+    await controller.submitTts(false);
+
+    expect(localData.externalTtsKey).toBe('azure-key-secret');
+    expect(JSON.stringify(localData.externalTtsConfig)).not.toContain('azure-key-secret');
+    expect((root.querySelector('input[name="ttsApiKey"]') as HTMLInputElement).value).toBe('');
+    expect(root.textContent).toContain('Configuração de voz salva.');
+  });
+});

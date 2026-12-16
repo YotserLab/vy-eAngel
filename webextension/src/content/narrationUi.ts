@@ -170,6 +170,12 @@ export class NarrationControls {
     this.listen.focus();
   }
 
+  showWarning(message: string): void {
+    // TTS-R04c
+    this.status.textContent = message;
+    this.root.hidden = false;
+  }
+
   showUnavailable(): void {
     this.status.textContent = 'Narração do navegador indisponível.';
     this.root.hidden = false;

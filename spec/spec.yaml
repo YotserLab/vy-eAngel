@@ -1,5 +1,5 @@
 spec_version: 3
-size: M
+size: L
 vision: Angel companion for Linux desktop and browser users who want a lightweight original chibi pet with vigilance alerts and accessible page reading.
 users:
   user: Person running the pet on a local graphical desktop or browser
@@ -37,6 +37,7 @@ domains:
 - alerts
 - integration
 - browser
+- tts
 non_functional:
   NF01: The application targets the Ebitengine default update cadence of 60 updates
     per second.

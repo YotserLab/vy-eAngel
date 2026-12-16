@@ -1,0 +1,43 @@
+domain: tts
+prefix: TTS
+summary: Optional user-configured external neural TTS providers (OpenAI-compatible speech endpoints such as edge-tts proxies and official Azure Speech) for higher quality narration.
+entities:
+  ExternalTtsConfig: [provider_kind, endpoint, region, voice, key_storage, enabled, consented]
+  ExternalAudio: [mime_type, base64_data, duration]
+states:
+  ExternalTtsConfig: "unconfigured -> configured -> enabled | disabled"
+permissions:
+  user: [configure_external_tts, consent_text_sending, choose_external_voice]
+  extension_background: [request_external_audio]
+rules:
+  TTS-R01: External TTS is optional and disabled by default; browser speechSynthesis remains the default narration backend.
+  TTS-R02:
+    summary: External TTS configuration supports both OpenAI-compatible speech endpoints and official Azure Speech
+    parts:
+      TTS-R02a: OpenAI-compatible mode accepts an HTTPS endpoint, optional API key, model and voice name, posting input text and returning audio.
+      TTS-R02b: Azure Speech mode accepts a subscription key, region and voice name, posting SSML to the official regional endpoint and returning mp3 audio.
+      TTS-R02c: Configuration validates required fields and HTTPS endpoints per field before saving and blocks duplicate save or test submissions.
+  TTS-R03: Before external TTS is enabled the user explicitly acknowledges that narration text is sent to the configured service, and keys are stored in browser local or sync storage only after explicit choice, never in page DOM or page JavaScript context.
+  TTS-R04:
+    summary: External TTS requests are minimal safe and resilient
+    parts:
+      TTS-R04a: External TTS requests contain only the narration text and never include page content beyond the validated summary, cookies, storage data or secrets.
+      TTS-R04b: External TTS requests run only in the background worker with a 20 second timeout, at most one retry for network or 5xx failures and no retry for 4xx failures.
+      TTS-R04c: External TTS failure falls back to browser speechSynthesis narration and shows a non-sensitive warning state.
+  TTS-R05: When external TTS is enabled, play pause resume stop controls keyboard shortcuts and panel visibility keep working through the audio playback controller.
+  TTS-R06: A connection test action plays or validates a short sample without exposing or logging the key and reports success or a non-sensitive error.
+use_cases:
+  TTS-UC01:
+    priority: P1
+    story: User configures an external neural TTS provider to hear natural voices such as Microsoft Francisca or Antonio
+    rules: [TTS-R01, TTS-R02, TTS-R03, TTS-R04, TTS-R05, TTS-R06]
+    acceptance:
+      - "Given external TTS is unconfigured, when a page is narrated, then browser speechSynthesis is used"
+      - "Given a valid Azure or OpenAI-compatible configuration with consent, when narration starts, then natural external audio plays with working pause resume and stop"
+      - "Given the external service fails, when narration starts, then browser speechSynthesis narrates instead and a non-sensitive warning is shown"
+      - "Given the user has not acknowledged text sending, when saving enabled configuration, then validation blocks it with a per-field error"
+edge_cases:
+- External TTS endpoint is not HTTPS -> TTS-R02
+- API key invalid or revoked -> TTS-R04
+- External service times out -> TTS-R04
+- User configures but does not consent -> TTS-R03

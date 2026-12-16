@@ -508,3 +508,39 @@ T36:
   - webextension/src/content/tts.test.ts
   - webextension/src/content/narrationUi.ts
   - webextension/src/content/narrationUi.test.ts
+T37:
+  status: done
+  title: Implement external TTS provider configuration validation consent and storage
+  story: TTS-UC01
+  rules: [TTS-R01, TTS-R02, TTS-R02a, TTS-R02b, TTS-R02c, TTS-R03]
+  decisions: [D19]
+  depends_on: [T34]
+  parallel: true
+  files:
+  - webextension/src/lib/ttsConfig.ts
+  - webextension/src/lib/ttsConfig.test.ts
+  - webextension/src/options/index.ts
+  - webextension/src/options/options.test.ts
+T38:
+  status: done
+  title: Implement background external TTS audio client timeout retry and test action
+  story: TTS-UC01
+  rules: [TTS-R04, TTS-R04a, TTS-R04b, TTS-R06]
+  decisions: [D16, D20]
+  depends_on: [T37]
+  files:
+  - webextension/src/background/ttsClient.ts
+  - webextension/src/background/ttsClient.test.ts
+  - webextension/src/background/index.ts
+T39:
+  status: done
+  title: Implement external audio playback controller fallback and narration integration
+  story: TTS-UC01
+  rules: [TTS-R04c, TTS-R05]
+  decisions: [D20]
+  depends_on: [T38]
+  files:
+  - webextension/src/content/externalTts.ts
+  - webextension/src/content/externalTts.test.ts
+  - webextension/src/content/overlay.ts
+  - webextension/src/content/overlay.test.ts

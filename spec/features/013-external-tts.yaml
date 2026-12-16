@@ -1,0 +1,26 @@
+# Change to an existing spec. The domains stay the source of truth (current state);
+# this file records the delta. Removed rule IDs are never reused.
+feature: 013-external-tts
+status: done
+summary: Add optional user-configured external neural TTS (OpenAI-compatible endpoints and official Azure Speech) with mandatory consent, background-only requests and browser speechSynthesis fallback.
+adds:
+- TTS-R01
+- TTS-R02
+- TTS-R02a
+- TTS-R02b
+- TTS-R02c
+- TTS-R03
+- TTS-R04
+- TTS-R04a
+- TTS-R04b
+- TTS-R04c
+- TTS-R05
+- TTS-R06
+changes: []
+removes: []
+use_cases:
+- TTS-UC01
+tasks:
+- T37
+- T38
+- T39

@@ -1,6 +1,6 @@
 # Design (generated; do not edit)
 
-> Angel companion for Linux desktop and browser users who want a lightweight original chibi pet with vigilance alerts and accessible page reading.  (size M)
+> Angel companion for Linux desktop and browser users who want a lightweight original chibi pet with vigilance alerts and accessible page reading.  (size L)
 
 ## Architecture
 
@@ -106,8 +106,18 @@
 - **D16**: Isolate each AI provider behind a narrow mockable HTTPS adapter using explicit endpoint, model, timeout and response validation rather than provider SDKs.
 - **D17**: Require an explicit local-or-sync storage choice before saving an API key; neither storage location is silently selected.
 - **D18**: Request broad http/https host access because the user chose automatic page processing, while excluding restricted schemes and exposing per-origin disable controls.
+- **D19**: Revisit D15 because natural neural voices are unavailable in Chrome speechSynthesis — optional external TTS is supported through narrow HTTPS adapters in the background worker, keeping browser speechSynthesis as default and fallback.
+- **D20**: Transfer external TTS audio to content scripts as base64 data URLs in extension messages rather than fetching remote audio from page context, keeping keys and endpoints inside the background worker.
 
 ## Data Model
+
+### ExternalTtsConfig
+
+Fields: provider_kind: openai-speech or azure-speech adapter selector, endpoint: HTTPS URL for OpenAI-compatible speech endpoints, region: Azure Speech region for official subscriptions, voice: neural voice name such as pt-BR-FranciscaNeural, key_storage: explicit browser local or sync storage choice, enabled: whether external narration replaces browser speechSynthesis, consented: explicit acknowledgement that narration text is sent to the service
+
+### ExternalAudio
+
+Fields: mime_type: audio mime type returned by the provider, base64_data: audio bytes encoded for extension message transfer, duration: playback duration in seconds when known
 
 ### Pet
 

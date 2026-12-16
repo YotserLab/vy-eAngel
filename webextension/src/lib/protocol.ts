@@ -43,3 +43,25 @@ export interface PopupNarrationMessage {
 export interface ClearProcessingCacheResult {
   ok: boolean;
 }
+
+export const ttsTestConnectionMessageType = 'vy-eangel.tts-test-connection';
+
+export interface TtsTestConnectionResult {
+  ok: boolean;
+  error?: string;
+}
+
+export const ttsSpeakMessageType = 'vy-eangel.tts-speak';
+
+export interface TtsSpeakMessage {
+  type: 'vy-eangel.tts-speak';
+  text: string;
+}
+
+export interface TtsSpeakResult {
+  ok: boolean;
+  audioBase64?: string;
+  mimeType?: string;
+  error?: string;
+  unavailable?: boolean;
+}

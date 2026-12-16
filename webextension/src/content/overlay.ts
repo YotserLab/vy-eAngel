@@ -16,7 +16,8 @@ import { CanvasPainter, drawBrowserAlertScene, drawBrowserPet } from './render';
 import { extractPageContent, pageExtractionMessageType, startAutomaticPageExtraction, type PageExtraction } from './extract';
 import { popupNarrationMessageType, popupReadPageMessageType, popupTestAlertMessageType, summaryEmptyMessageType, summaryReadyMessageType, type PopupNarrationMessage, type SummaryReadyMessage } from '../lib/protocol';
 import { NarrationControls } from './narrationUi';
-import { attachNarrationKeyboardShortcuts, createBrowserTtsController, defaultTtsSettings, loadTtsSettings, onVoicesChanged, saveTtsSettings, type BrowserTtsController } from './tts';
+import { attachNarrationKeyboardShortcuts, createBrowserTtsController, defaultTtsSettings, loadTtsSettings, onVoicesChanged, saveTtsSettings } from './tts';
+import { HybridTtsController, type NarrationControllerLike } from './externalTts';
 
 export interface OverlayHandle {
   host: HTMLDivElement;
@@ -159,7 +160,7 @@ export class BrowserPetOverlayController {
   private running = false;
   private alertUntilTick = 0;
   private pointerDown: { x: number; y: number; dragging: boolean } | null = null;
-  private readonly tts: BrowserTtsController;
+  private readonly tts: NarrationControllerLike;
   private readonly narration: NarrationControls;
   private narrationText = '';
 
@@ -168,7 +169,7 @@ export class BrowserPetOverlayController {
     random: RandomSource = Math.random,
     viewportProvider: () => ViewportSize = () => ({ width: window.innerWidth, height: window.innerHeight }),
     storage?: StorageAreaApi,
-    ttsController: BrowserTtsController = createBrowserTtsController(),
+    ttsController: NarrationControllerLike = createBrowserTtsController(),
   ) {
     this.random = random;
     this.viewportProvider = viewportProvider;
@@ -311,6 +312,11 @@ export class BrowserPetOverlayController {
     // BRW-R08b
     const pageLanguage = this.overlay.host.ownerDocument.documentElement?.lang ?? '';
     const result = await this.tts.play(this.narrationText, automatic, pageLanguage);
+    // TTS-R04c
+    const warning = 'lastWarning' in this.tts ? (this.tts as HybridTtsController).lastWarning : null;
+    if (warning) {
+      this.narration.showWarning(warning);
+    }
     // BRW-R09
     if (result === 'blocked') {
       this.narration.showListenAction();
@@ -420,7 +426,9 @@ export async function bootstrapOverlay(
   const preferences = await readSitePreferences(api);
   const petAllowed = isPetInjectionAllowed(doc.location.href, preferences);
   const processingAllowed = isProcessingEnabledForUrl(doc.location.href, preferences);
-  const controller = petAllowed ? new BrowserPetOverlayController(mountOverlay(doc), Math.random, undefined, api?.storage.local) : null;
+  // TTS-R05
+  const narrationController = api ? new HybridTtsController(api, createBrowserTtsController()) : createBrowserTtsController();
+  const controller = petAllowed ? new BrowserPetOverlayController(mountOverlay(doc), Math.random, undefined, api?.storage.local, narrationController) : null;
   controller?.start();
 
   const sendExtraction = (extraction: PageExtraction): Promise<unknown> =>

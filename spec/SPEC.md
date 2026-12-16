@@ -1,6 +1,6 @@
 # Spec (generated; do not edit)
 
-**Angel companion for Linux desktop and browser users who want a lightweight original chibi pet with vigilance alerts and accessible page reading.**  (size M)
+**Angel companion for Linux desktop and browser users who want a lightweight original chibi pet with vigilance alerts and accessible page reading.**  (size L)
 
 **Users:** user: Person running the pet on a local graphical desktop or browser; extension_background: Browser extension background worker acting locally on behalf of the user
 
@@ -203,7 +203,7 @@
 - `BRW-R05` Page extraction uses readability-style main article extraction and excludes script, style, noscript, iframe, input, textarea, select and contenteditable content.
 - `BRW-R06` {'summary': 'Automatic page processing is bounded, idempotent and user-controllable', 'parts': {'BRW-R06a': 'When a readable page becomes visible, extraction runs automatically; hidden tabs defer processing until visible, and AI processing runs automatically only when a provider is configured and origin processing is enabled.', 'BRW-R06b': 'Automatic extraction and AI processing run at most once per URL plus content hash, with at most one concurrent automatic AI request per browser.'}}
 - `BRW-R07` Without an AI provider, the local fallback summary is deterministic, extractive and limited to at most 5 sentences or 700 characters.
-- `BRW-R08` {'summary': 'Narration uses browser speechSynthesis with complete playback voice language keyboard and panel controls', 'parts': {'BRW-R08a': 'Narration uses browser speechSynthesis with play, pause, resume and stop controls plus configurable voice, rate, pitch and volume.', 'BRW-R08b': 'Narration voice selection uses the detected page language when a matching browser voice exists and falls back to pt-BR otherwise.', 'BRW-R08c': 'Keyboard shortcuts toggle play pause and stop narration, and are ignored while the user is typing in editable fields.', 'BRW-R08d': 'The narration panel has a close button that hides it without stopping playback and a show button that reopens it.'}}
+- `BRW-R08` {'summary': 'Narration uses browser speechSynthesis with complete playback voice language keyboard and panel controls', 'parts': {'BRW-R08a': 'Narration uses browser speechSynthesis with play, pause, resume and stop controls plus configurable voice, rate, pitch and volume.', 'BRW-R08b': 'Narration voice selection uses the detected page language when a matching browser voice exists, prefers natural or neural browser voices over robotic system voices, falls back to pt-BR otherwise and refreshes available voices when the browser loads them asynchronously.', 'BRW-R08c': 'Keyboard shortcuts toggle play pause and stop narration, and are ignored while the user is typing in editable fields.', 'BRW-R08d': 'The narration panel has a close button that hides it without stopping playback and a show button that reopens it.'}}
 - `BRW-R09` Automatic narration starts only when the browser speech autoplay policy permits it; otherwise the summary displays an explicit listen action.
 - `BRW-R10` AI settings support preset providers Gemini, Groq, OpenRouter, DeepSeek, OpenAI and Mistral, plus one custom OpenAI-compatible endpoint, each with configurable model.
 - `BRW-R11` AI setup provides provider-specific key creation guidance, requires acknowledgement that extracted article text is sent to the selected provider before AI is enabled, and tests connection without exposing or logging the key.
@@ -228,6 +228,24 @@
 - `BRW-UC04` [P2] User controls where and how the browser companion operates (BRW-R04, BRW-R15)
   - Given the popup, when the user disables an origin, then overlay and processing stop for that origin
   - Given the popup, when the user selects test alert, then the alert preview appears inside the current tab overlay
+
+## tts (TTS) - Optional user-configured external neural TTS providers (OpenAI-compatible speech endpoints such as edge-tts proxies and official Azure Speech) for higher quality narration.
+- **ExternalTtsConfig**: provider_kind, endpoint, region, voice, key_storage, enabled, consented
+- **ExternalAudio**: mime_type, base64_data, duration
+- States ExternalTtsConfig: unconfigured -> configured -> enabled | disabled
+- `TTS-R01` External TTS is optional and disabled by default; browser speechSynthesis remains the default narration backend.
+- `TTS-R02` {'summary': 'External TTS configuration supports both OpenAI-compatible speech endpoints and official Azure Speech', 'parts': {'TTS-R02a': 'OpenAI-compatible mode accepts an HTTPS endpoint, optional API key, model and voice name, posting input text and returning audio.', 'TTS-R02b': 'Azure Speech mode accepts a subscription key, region and voice name, posting SSML to the official regional endpoint and returning mp3 audio.', 'TTS-R02c': 'Configuration validates required fields and HTTPS endpoints per field before saving and blocks duplicate save or test submissions.'}}
+- `TTS-R03` Before external TTS is enabled the user explicitly acknowledges that narration text is sent to the configured service, and keys are stored in browser local or sync storage only after explicit choice, never in page DOM or page JavaScript context.
+- `TTS-R04` {'summary': 'External TTS requests are minimal safe and resilient', 'parts': {'TTS-R04a': 'External TTS requests contain only the narration text and never include page content beyond the validated summary, cookies, storage data or secrets.', 'TTS-R04b': 'External TTS requests run only in the background worker with a 20 second timeout, at most one retry for network or 5xx failures and no retry for 4xx failures.', 'TTS-R04c': 'External TTS failure falls back to browser speechSynthesis narration and shows a non-sensitive warning state.'}}
+- `TTS-R05` When external TTS is enabled, play pause resume stop controls keyboard shortcuts and panel visibility keep working through the audio playback controller.
+- `TTS-R06` A connection test action plays or validates a short sample without exposing or logging the key and reports success or a non-sensitive error.
+
+**Stories:**
+- `TTS-UC01` [P1] User configures an external neural TTS provider to hear natural voices such as Microsoft Francisca or Antonio (TTS-R01, TTS-R02, TTS-R03, TTS-R04, TTS-R05, TTS-R06)
+  - Given external TTS is unconfigured, when a page is narrated, then browser speechSynthesis is used
+  - Given a valid Azure or OpenAI-compatible configuration with consent, when narration starts, then natural external audio plays with working pause resume and stop
+  - Given the external service fails, when narration starts, then browser speechSynthesis narrates instead and a non-sensitive warning is shown
+  - Given the user has not acknowledged text sending, when saving enabled configuration, then validation blocks it with a per-field error
 
 ## Non-functional
 - `NF01` The application targets the Ebitengine default update cadence of 60 updates per second.
@@ -292,8 +310,12 @@
 - `D16` Isolate each AI provider behind a narrow mockable HTTPS adapter using explicit endpoint, model, timeout and response validation rather than provider SDKs.
 - `D17` Require an explicit local-or-sync storage choice before saving an API key; neither storage location is silently selected.
 - `D18` Request broad http/https host access because the user chose automatic page processing, while excluding restricted schemes and exposing per-origin disable controls.
+- `D19` Revisit D15 because natural neural voices are unavailable in Chrome speechSynthesis — optional external TTS is supported through narrow HTTPS adapters in the background worker, keeping browser speechSynthesis as default and fallback.
+- `D20` Transfer external TTS audio to content scripts as base64 data URLs in extension messages rather than fetching remote audio from page context, keeping keys and endpoints inside the background worker.
 
 ## Data model
+- **ExternalTtsConfig**: provider_kind: openai-speech or azure-speech adapter selector, endpoint: HTTPS URL for OpenAI-compatible speech endpoints, region: Azure Speech region for official subscriptions, voice: neural voice name such as pt-BR-FranciscaNeural, key_storage: explicit browser local or sync storage choice, enabled: whether external narration replaces browser speechSynthesis, consented: explicit acknowledgement that narration text is sent to the service
+- **ExternalAudio**: mime_type: audio mime type returned by the provider, base64_data: audio bytes encoded for extension message transfer, duration: playback duration in seconds when known
 - **Pet**: x: float64 horizontal window position in pixels, y: float64 vertical window position in pixels, vx: float64 horizontal velocity in pixels per update, vy: float64 vertical velocity in pixels per update squared integration, state: enum flying falling walking sleeping dragging, tick: integer monotonic behavior tick
 - **IdleStatus**: available: boolean whether the OS idle backend can be queried, idle_milliseconds: uint64 milliseconds since the last user input reported by the OS
 - **Alert**: state: enum hidden visible, message_id: string identifier of the active biblical message, visible_until: timestamp when the current alert should hide, next_at: timestamp when the next idle alert may appear
@@ -372,6 +394,9 @@
 - [x] `T34` Implement AI provider configuration help and explicit key storage (BRW-UC03, P1) **MVP** after T29
 - [x] `T35` Implement background AI summarization validation retry and fallback (BRW-UC03, P1) **MVP** after T31, T32, T34
 - [x] `T36` Implement narration language detection keyboard shortcuts and panel visibility controls (BRW-UC02, P1) **MVP** [parallel] after T32
+- [x] `T37` Implement external TTS provider configuration validation consent and storage (TTS-UC01, P1) **MVP** [parallel] after T34
+- [x] `T38` Implement background external TTS audio client timeout retry and test action (TTS-UC01, P1) **MVP** after T37
+- [x] `T39` Implement external audio playback controller fallback and narration integration (TTS-UC01, P1) **MVP** after T38
 
 ## Changelog (features)
 - `001-autonomous-flight-cycle` [done] Add the missing autonomous flight-to-fall cycle and cruising ascent already approved in the design. (adds: PET-R13, PET-R14)
@@ -386,6 +411,7 @@
 - `010-cli-diagnostics` [done] Add diagnostic command-line flags and clamp the expanded alert window inside monitor bounds. (adds: INT-R12, INT-R13)
 - `011-intentional-exit-shortcut` [done] Require Ctrl plus right click for direct mouse termination so accidental right clicks do not close the pet. (changes: PET-R08)
 - `012-browser-ai-companion` [done] Add a Chrome/Firefox browser companion with overlay pet behavior, automatic readability-style page processing, browser TTS accessibility narration and optional user-configured AI summaries. (adds: BRW-R01, BRW-R02, BRW-R03, BRW-R03a, BRW-R03b, BRW-R03c, BRW-R04, BRW-R05, BRW-R06, BRW-R06a, BRW-R06b, BRW-R07, BRW-R08, BRW-R09, BRW-R10, BRW-R11, BRW-R12, BRW-R13, BRW-R13a, BRW-R13b, BRW-R14, BRW-R14a, BRW-R14b, BRW-R14c, BRW-R15, BRW-R15a, BRW-R15b, BRW-R15c, BRW-R15d, BRW-R08a, BRW-R08b, BRW-R08c, BRW-R08d)
+- `013-external-tts` [done] Add optional user-configured external neural TTS (OpenAI-compatible endpoints and official Azure Speech) with mandatory consent, background-only requests and browser speechSynthesis fallback. (adds: TTS-R01, TTS-R02, TTS-R02a, TTS-R02b, TTS-R02c, TTS-R03, TTS-R04, TTS-R04a, TTS-R04b, TTS-R04c, TTS-R05, TTS-R06)
 
 ---
 Gate status: OK

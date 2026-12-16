@@ -7,7 +7,8 @@ import {
   type AiProviderConfigInput,
 } from '../lib/aiConfig';
 import { aiProviderPresets, aiProviderIds, isAiProviderId, type AiProviderId } from '../lib/providers';
-import { aiTestConnectionMessageType, type AiTestConnectionResult } from '../lib/protocol';
+import { loadExternalTtsConfig, saveExternalTtsConfig, validateExternalTtsInput, type ExternalTtsConfigInput } from '../lib/ttsConfig';
+import { aiTestConnectionMessageType, ttsTestConnectionMessageType, type AiTestConnectionResult, type TtsTestConnectionResult } from '../lib/protocol';
 
 type ErrorField = 'provider' | 'model' | 'endpoint' | 'keyStorage' | 'apiKey' | 'privacyAcknowledged';
 
@@ -67,6 +68,130 @@ function radio(name: string, value: string, labelText: string): HTMLLabelElement
   control.value = value;
   label.append(control, ` ${labelText}`);
   return label;
+}
+
+export interface TtsSectionElements {
+  providerKind: HTMLSelectElement;
+  endpoint: HTMLInputElement;
+  endpointField: HTMLLabelElement;
+  region: HTMLInputElement;
+  regionField: HTMLLabelElement;
+  model: HTMLInputElement;
+  voice: HTMLInputElement;
+  apiKey: HTMLInputElement;
+  enabled: HTMLInputElement;
+  consent: HTMLInputElement;
+  save: HTMLButtonElement;
+  test: HTMLButtonElement;
+  status: HTMLParagraphElement;
+  errors: Record<'providerKind' | 'endpoint' | 'region' | 'voice' | 'keyStorage' | 'apiKey' | 'consented', HTMLParagraphElement>;
+}
+
+function buildTtsSection(): { section: HTMLElement; elements: TtsSectionElements } {
+  const section = document.createElement('section');
+  section.style.maxWidth = '680px';
+  section.style.font = '15px sans-serif';
+  section.style.marginTop = '24px';
+  section.style.borderTop = '1px solid #cccccc';
+
+  const title = textElement('h2', 'Voz neural externa (opcional)');
+  const explanation = textElement(
+    'p',
+    'Use vozes naturais como pt-BR-FranciscaNeural ou pt-BR-AntonioNeural através de um endpoint OpenAI-compatible (ex.: edge-tts-proxy) ou da assinatura oficial Azure Speech. Desativado por padrão: sem configuração, a narração usa a voz do navegador.',
+  );
+
+  const providerKind = document.createElement('select');
+  providerKind.name = 'ttsProviderKind';
+  for (const [value, label] of [['openai-speech', 'Endpoint OpenAI-compatible (edge-tts-proxy e similares)'], ['azure-speech', 'Azure Speech oficial (Microsoft)']] as const) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = label;
+    providerKind.appendChild(option);
+  }
+
+  const endpoint = input('url', 'ttsEndpoint');
+  endpoint.placeholder = 'https://seu-tts.example.com/v1/audio/speech';
+  const endpointField = field('Endpoint HTTPS de áudio', endpoint);
+  const region = input('text', 'ttsRegion');
+  region.placeholder = 'ex.: brazilsouth';
+  const regionField = field('Região Azure', region);
+  regionField.hidden = true;
+
+  const model = input('text', 'ttsModel');
+  model.placeholder = 'opcional, ex.: tts-1';
+  const voice = input('text', 'ttsVoice');
+  voice.placeholder = 'pt-BR-FranciscaNeural';
+
+  const apiKey = input('password', 'ttsApiKey');
+  apiKey.autocomplete = 'off';
+  apiKey.placeholder = 'Chave do serviço de voz (se exigida)';
+
+  const enabled = input('checkbox', 'ttsEnabled');
+  const enabledLabel = document.createElement('label');
+  enabledLabel.style.display = 'block';
+  enabledLabel.style.marginTop = '10px';
+  enabledLabel.append(enabled, ' Usar voz neural externa na narração');
+
+  const consent = input('checkbox', 'ttsConsented');
+  const consentLabel = document.createElement('label');
+  consentLabel.style.display = 'block';
+  consentLabel.style.marginTop = '10px';
+  consentLabel.append(consent, ' Entendo que o texto narrado será enviado ao serviço de voz configurado.');
+
+  const storageLegend = textElement('p', 'Armazenamento da chave de voz:');
+  const storageLocal = radio('ttsKeyStorage', 'local', 'Somente este navegador (local)');
+  const storageSync = radio('ttsKeyStorage', 'sync', 'Sincronizar com minha conta do navegador');
+
+  const errors = {
+    providerKind: errorParagraph(),
+    endpoint: errorParagraph(),
+    region: errorParagraph(),
+    voice: errorParagraph(),
+    keyStorage: errorParagraph(),
+    apiKey: errorParagraph(),
+    consented: errorParagraph(),
+  };
+
+  const save = document.createElement('button');
+  save.type = 'button';
+  save.textContent = 'Salvar configuração de voz';
+  const test = document.createElement('button');
+  test.type = 'button';
+  test.textContent = 'Salvar e testar voz';
+  const actions = document.createElement('div');
+  actions.style.display = 'flex';
+  actions.style.gap = '8px';
+  actions.style.marginTop = '12px';
+  actions.append(save, test);
+
+  const status = document.createElement('p');
+  status.setAttribute('role', 'status');
+
+  section.append(
+    title,
+    explanation,
+    field('Tipo de serviço', providerKind),
+    errors.providerKind,
+    endpointField,
+    errors.endpoint,
+    regionField,
+    errors.region,
+    field('Modelo (opcional)', model),
+    field('Voz neural', voice),
+    errors.voice,
+    field('Chave do serviço de voz', apiKey),
+    errors.apiKey,
+    storageLegend,
+    storageLocal,
+    storageSync,
+    errors.keyStorage,
+    consentLabel,
+    errors.consented,
+    enabledLabel,
+    actions,
+    status,
+  );
+  return { section, elements: { providerKind, endpoint, endpointField, region, regionField, model, voice, apiKey, enabled, consent, save, test, status, errors } };
 }
 
 function buildElements(root: HTMLElement): OptionsElements {
@@ -183,8 +308,15 @@ function buildElements(root: HTMLElement): OptionsElements {
 export class OptionsController {
   private busy = false;
 
-  constructor(root: HTMLElement, private readonly api: BrowserApi) {
+  constructor(private readonly root: HTMLElement, private readonly api: BrowserApi) {
     this.elements = buildElements(root);
+    const ttsSection = buildTtsSection();
+    root.appendChild(ttsSection.section);
+    this.tts = ttsSection.elements;
+    this.tts.providerKind.addEventListener('change', () => this.updateTtsVisibility());
+    this.tts.save.addEventListener('click', () => void this.submitTts(false));
+    this.tts.test.addEventListener('click', () => void this.submitTts(true));
+    void this.loadTts();
     this.elements.provider.addEventListener('change', () => this.updateProviderHelp());
     this.elements.form.addEventListener('submit', (event) => {
       event.preventDefault();
@@ -290,6 +422,86 @@ export class OptionsController {
       this.elements.save.disabled = false;
       this.elements.test.disabled = false;
     }
+  }
+
+  private readonly tts: TtsSectionElements;
+  private ttsBusy = false;
+
+  private updateTtsVisibility(): void {
+    const azure = this.tts.providerKind.value === 'azure-speech';
+    this.tts.regionField.hidden = !azure;
+    this.tts.endpointField.hidden = azure;
+  }
+
+  private collectTtsInput(form: HTMLElement): ExternalTtsConfigInput {
+    return {
+      providerKind: this.tts.providerKind.value,
+      endpoint: this.tts.endpoint.value,
+      region: this.tts.region.value,
+      model: this.tts.model.value,
+      voice: this.tts.voice.value,
+      keyStorage: form.querySelector<HTMLInputElement>('input[name="ttsKeyStorage"]:checked')?.value ?? null,
+      enabled: this.tts.enabled.checked,
+      consented: this.tts.consent.checked,
+      apiKey: this.tts.apiKey.value,
+    };
+  }
+
+  async submitTts(testConnection: boolean): Promise<void> {
+    // TTS-R02c
+    if (this.ttsBusy) {
+      return;
+    }
+    this.ttsBusy = true;
+    this.tts.save.disabled = true;
+    this.tts.test.disabled = true;
+    try {
+      const form = this.root.querySelector('section') as HTMLElement;
+      const inputData = this.collectTtsInput(form);
+      const validation = validateExternalTtsInput(inputData);
+      for (const key of Object.keys(this.tts.errors) as Array<keyof typeof this.tts.errors>) {
+        this.tts.errors[key].textContent = validation.errors[key] ?? '';
+      }
+      this.tts.status.textContent = '';
+      if (!validation.valid) {
+        this.tts.status.textContent = 'Corrija os campos indicados.';
+        return;
+      }
+      await saveExternalTtsConfig(this.api, inputData);
+      // TTS-R03
+      this.tts.apiKey.value = '';
+      if (!testConnection) {
+        this.tts.status.textContent = 'Configuração de voz salva.';
+        return;
+      }
+      this.tts.status.textContent = 'Testando voz…';
+      const response = await this.api.runtime.sendMessage({ type: ttsTestConnectionMessageType }) as TtsTestConnectionResult | undefined;
+      // TTS-R06
+      this.tts.status.textContent = response?.ok
+        ? 'Voz neural externa confirmada.'
+        : `Não foi possível confirmar a voz: ${response?.error ?? 'sem resposta do serviço em segundo plano'}`;
+    } finally {
+      this.ttsBusy = false;
+      this.tts.save.disabled = false;
+      this.tts.test.disabled = false;
+    }
+  }
+
+  private async loadTts(): Promise<void> {
+    const { config, hasKey } = await loadExternalTtsConfig(this.api);
+    this.updateTtsVisibility();
+    if (!config) {
+      return;
+    }
+    this.tts.providerKind.value = config.providerKind;
+    this.tts.endpoint.value = config.endpoint;
+    this.tts.region.value = config.region;
+    this.tts.model.value = config.model;
+    this.tts.voice.value = config.voice;
+    this.tts.enabled.checked = config.enabled;
+    this.tts.consent.checked = config.consented;
+    this.tts.apiKey.placeholder = hasKey ? 'Digite uma nova chave para substituir a atual' : 'Chave do serviço de voz (se exigida)';
+    this.updateTtsVisibility();
   }
 
   private async load(): Promise<void> {
