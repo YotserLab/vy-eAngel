@@ -196,6 +196,7 @@ func Test_PET_R04WalkingTransitionsToFlyingOrSleepingThroughInjectedRandom(t *te
 			m.y = float64(600 - WindowHeight)
 			m.vx = 0.8
 			m.enterWalking()
+			m.walkDuration = 180
 
 			for i := 0; i < 179; i++ {
 				m.Update()
@@ -204,6 +205,8 @@ func Test_PET_R04WalkingTransitionsToFlyingOrSleepingThroughInjectedRandom(t *te
 				t.Fatalf("state before duration end = %q, want walking", m.state)
 			}
 
+			rng.values = []int{tt.choice}
+			rng.index = 0
 			m.Update()
 			if m.state != tt.wantState {
 				t.Fatalf("state after duration = %q, want %q", m.state, tt.wantState)
@@ -378,5 +381,35 @@ func Test_PET_R14FlyingAscentStopsAtCruisingAltitude(t *testing.T) {
 
 	if !almostEqual(m.flightBaseY, cruisingY) {
 		t.Fatalf("flight base = %v, want cruising altitude %v", m.flightBaseY, cruisingY)
+	}
+}
+
+func Test_CMP_R05SparseCompanionActionsUseInjectedRandomness(t *testing.T) {
+	m := newTestModel(800, 600)
+	m.tick = 0
+	m.flyDuration = 180
+	m.updateCompanionAction()
+	if m.nextAction < 600 || m.nextAction >= 1200 {
+		t.Fatalf("next action %d outside bounds", m.nextAction)
+	}
+	m.tick = m.nextAction
+	m.updateCompanionAction()
+	if m.CompanionAction() == 0 {
+		t.Fatal("scheduled companion action did not start")
+	}
+}
+
+func Test_CMP_R06FlightVariationKeepsHorizontalSpeedWithinCoreBounds(t *testing.T) {
+	for mode := 0; mode < 3; mode++ {
+		m := newTestModel(800, 600)
+		m.flightMode = mode
+		m.flightBaseY = 100
+		m.y = 100
+		x := m.x
+		m.updateFlying()
+		d := math.Abs(m.x - x)
+		if d < 0.8 || d > 1.5 {
+			t.Fatalf("mode %d speed %v outside bounds", mode, d)
+		}
 	}
 }

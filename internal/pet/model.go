@@ -40,6 +40,10 @@ type Model struct {
 	waveEnd       int
 	surprisedEnd  int
 	openWingsEnd  int
+	nextAction    int
+	actionEnd     int
+	actionKind    int
+	flightMode    int
 	rng           RandomSource
 }
 
@@ -73,6 +77,7 @@ func (m *Model) Update() {
 	m.tick++
 	m.stateTick++
 	m.updateBlink()
+	m.updateCompanionAction()
 
 	switch m.state {
 	case StateFlying:
@@ -94,7 +99,14 @@ func (m *Model) updateFlying() {
 	}
 
 	// PET-R01
-	m.x += m.vx
+	// CMP-R06
+	if m.flightMode == 1 {
+		m.x += math.Copysign(0.8, m.vx)
+	} else if m.flightMode == 2 {
+		m.x += math.Copysign(1.5, m.vx)
+	} else {
+		m.x += m.vx
+	}
 	m.y = m.flightBaseY + math.Sin(float64(m.tick)*0.08)*1.5
 	m.clampHorizontal()
 
@@ -246,6 +258,8 @@ func (m *Model) enterFlying() {
 	} else {
 		m.vx = math.Copysign(1.2, m.vx)
 	}
+	// CMP-R06
+	m.flightMode = m.rng.Intn(3)
 }
 
 func (m *Model) clampHorizontal() {
@@ -307,4 +321,28 @@ func (m *Model) updateBlink() {
 
 func (m *Model) Blinking() bool {
 	return m.blinkEnd != 0 && m.tick < m.blinkEnd
+}
+
+func (m *Model) updateCompanionAction() {
+	if m.nextAction == 0 {
+		// CMP-R05
+		m.nextAction = m.tick + 600 + m.flyDuration%600
+	}
+	if m.actionEnd == 0 && m.tick >= m.nextAction {
+		// CMP-R05
+		m.actionKind = m.rng.Intn(3)
+		m.actionEnd = m.tick + 90 + m.rng.Intn(91)
+	}
+	if m.actionEnd != 0 && m.tick >= m.actionEnd {
+		m.actionEnd = 0
+		// CMP-R05
+		m.nextAction = m.tick + 600 + m.rng.Intn(601)
+	}
+}
+
+func (m *Model) CompanionAction() int {
+	if m.tick < m.actionEnd {
+		return m.actionKind + 1
+	}
+	return 0
 }

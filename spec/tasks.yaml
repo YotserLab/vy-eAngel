@@ -230,7 +230,7 @@ T15:
   - internal/pet/render.go
   - internal/pet/render_test.go
 T16:
-  status: todo
+  status: done
   title: Implement sparse autonomous actions and flight variations
   story: CMP-UC02
   rules:

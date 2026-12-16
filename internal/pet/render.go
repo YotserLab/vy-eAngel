@@ -130,6 +130,7 @@ type SceneOptions struct {
 	Wave      bool
 	Surprised bool
 	OpenWings bool
+	Action    int
 }
 
 func chibiPrimitives(state State, tick int, options SceneOptions) []Primitive {
@@ -183,6 +184,16 @@ func chibiPrimitives(state State, tick int, options SceneOptions) []Primitive {
 			linePrimitive("left-foot", []Point{{X: 40, Y: 105}, {X: 33, Y: 110}}, colorWingStroke, 3),
 			linePrimitive("right-foot", []Point{{X: 56, Y: 105}, {X: 64, Y: 108}}, colorWingStroke, 3),
 		)
+	}
+	// CMP-R05
+	if options.Action == 1 {
+		primitives = append(primitives, linePrimitive("action-sitting", []Point{{X: 35, Y: 105}, {X: 61, Y: 105}}, colorAccent, 3))
+	}
+	if options.Action == 2 {
+		primitives = append(primitives, linePrimitive("action-stretch-left", []Point{{X: 28, Y: 60}, {X: 16, Y: 52}}, colorSkinStroke, 2), linePrimitive("action-stretch-right", []Point{{X: 68, Y: 60}, {X: 80, Y: 52}}, colorSkinStroke, 2))
+	}
+	if options.Action == 3 {
+		primitives = append(primitives, linePrimitive("action-looking", []Point{{X: 68, Y: 38}, {X: 76, Y: 34}}, colorSleepMark, 2))
 	}
 	// CMP-R03
 	if options.Wave {
