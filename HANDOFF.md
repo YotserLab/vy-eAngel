@@ -79,7 +79,8 @@ uv run /var/home/can/.var/app/ai.devin.Desktop/config/devin/skills/vy-spec/scrip
 
 ## Possible next steps
 
-- Publish release v0.2.0 with the Windows binary (`make build-windows` produces bin/vy-eangel-windows-amd64.zip); windows runtime behavior is compile-verified but not yet smoke-tested on a real Windows machine.
+- Validate Windows behavior on a machine with working OpenGL (physical GPU drivers or VM with 3D acceleration); without it the app runs in opaque fallback mode. v0.2.1 published with startup file logging, ICO tray fix and automatic opaque relaunch.
+- Implement feature 015-pet-context-menu (planned, draft awaiting approval): T43 menu rendering/input first.
 - Configure the fixed public HTTPS message URL, then enable the tray download item.
 - Add tray UI controls for theme filter, quiet hours, sound and monitor selection if desired; these are currently persistent config-file settings.
 - Improve X11 perch behavior with real window-close/move tracking and multi-monitor coordinate validation.

@@ -55,3 +55,9 @@
 - Tray no Windows compila em pure Go (fyne/systray não exige CGO/mingw para windows); CGO_ENABLED=0 no cross-build.
 - Pouso em janelas (perch) permanece exclusivo X11/Linux conforme spec; ociosidade no Windows usa GetLastInputInfo, clipboard degrada não-fatalmente sem PowerShell.
 - Gates finais: finish FINISHED (42 tasks, 117 rules), trace --strict cobertura total, validate-code --strict OK. Warning pré-existente: tasks paralelas T26/T41 tocam main.go.
+
+## 2026-12-21 — diagnóstico Windows real (v0.2.1)
+- No Windows 10 real o exe fechava na hora com dois erros: systray rejeitava ícone PNG (Windows exige container ICO — corrigido com pngToICO embutindo o PNG sem re-encode) e glfw falhava com "driver does not appear to support OpenGL"; teste com EBITENGINE_GRAPHICS_LIBRARY=directx revelou limitação real do Ebitengine: DirectX não suporta janela transparente no Windows — transparência exige OpenGL, indisponível em drivers básicos/VMs/RDP.
+- Adicionado log de startup em os.UserCacheDir/vy-eangel/vy-eangel.log (stderr é invisível em double-click no Windows) e fallback automático: falha de init gráfico relança uma vez com -opaque via os.Executable; erros não-gráficos (ex.: inotify exhaustion) propagam sem relançamento.
+- Aprendizado: os.Args[0] no Windows não resolve para exec.Command ("not found in $PATH") — usar os.Executable. Retry in-process de RunGame não é suportado de forma confiável pelo Ebitengine.
+- Erro posterior "não é um aplicativo válido para esta plataforma" no Windows era zip/extração corrompida no lado do usuário — zip da release verificado íntegro.
