@@ -8,7 +8,9 @@ import (
 	"log"
 	"math/rand"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -27,6 +29,7 @@ type cliOptions struct {
 	ExitAfter time.Duration
 	NoTray    bool
 	NoPerch   bool
+	Opaque    bool
 }
 
 func parseCLI(args []string) (cliOptions, error) {
@@ -38,6 +41,7 @@ func parseCLI(args []string) (cliOptions, error) {
 	fs.DurationVar(&opts.ExitAfter, "exit-after", 0, "exit after a diagnostic duration")
 	fs.BoolVar(&opts.NoTray, "no-tray", false, "disable tray integration")
 	fs.BoolVar(&opts.NoPerch, "no-perch", false, "disable experimental window perching")
+	fs.BoolVar(&opts.Opaque, "opaque", false, "disable window transparency fallback")
 	if err := fs.Parse(args); err != nil {
 		return cliOptions{}, err
 	}
@@ -166,14 +170,48 @@ func run(args []string) error {
 	ebiten.SetWindowDecorated(false)
 	ebiten.SetWindowFloating(true)
 
+	// PET-R12: transparency requires OpenGL on Windows and compositor support on
+	// Linux; when the transparent window fails to initialize, relaunch once in
+	// opaque mode instead of dying at startup. A fresh process is used because
+	// Ebitengine does not reliably support re-running the game after a failed
+	// graphics initialization.
 	op := &ebiten.RunGameOptions{
-		ScreenTransparent: true,
+		ScreenTransparent: !opts.Opaque,
 		SkipTaskbar:       true,
 	}
-	if err := ebiten.RunGameWithOptions(game, op); err != nil && !errors.Is(err, ebiten.Termination) {
-		return fmt.Errorf("run angel pet: %w", err)
+	if err := ebiten.RunGameWithOptions(game, op); err != nil {
+		if errors.Is(err, ebiten.Termination) {
+			return nil
+		}
+		if opts.Opaque || !isGraphicsInitError(err) {
+			return fmt.Errorf("run angel pet: %w", err)
+		}
+		log.Printf("transparent window unavailable, relaunching in opaque mode: %v", err)
+		self, selfErr := os.Executable()
+		if selfErr != nil {
+			return fmt.Errorf("run angel pet: %w", err)
+		}
+		cmd := exec.Command(self, append(os.Args[1:], "-opaque")...)
+		cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+		if startErr := cmd.Start(); startErr != nil {
+			return fmt.Errorf("run angel pet: %w (opaque relaunch failed: %v)", err, startErr)
+		}
+		return nil
 	}
 	return nil
+}
+
+// isGraphicsInitError reports whether a RunGame failure comes from window or
+// graphics initialization, in which case an opaque retry is meaningful. Other
+// failures, such as host resource exhaustion, are returned unchanged.
+func isGraphicsInitError(err error) bool {
+	msg := strings.ToLower(err.Error())
+	for _, hint := range []string{"glfw", "opengl", "directx", "graphics", "transparent", "metal", "vulkan"} {
+		if strings.Contains(msg, hint) {
+			return true
+		}
+	}
+	return false
 }
 
 func main() {
