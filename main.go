@@ -8,6 +8,7 @@ import (
 	"log"
 	"math/rand"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -176,6 +177,18 @@ func run(args []string) error {
 }
 
 func main() {
+	// Fatal startup errors are invisible when the binary is launched without a
+	// console, so mirror the log into the user cache directory on every platform.
+	if cacheDir, err := os.UserCacheDir(); err == nil {
+		logDir := filepath.Join(cacheDir, "vy-eangel")
+		if err := os.MkdirAll(logDir, 0o755); err == nil {
+			if f, err := os.OpenFile(filepath.Join(logDir, "vy-eangel.log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644); err == nil {
+				defer f.Close()
+				log.SetOutput(io.MultiWriter(os.Stderr, f))
+			}
+		}
+	}
+	log.Printf("vy-eangel starting")
 	if err := run(os.Args[1:]); err != nil {
 		log.Fatal(err)
 	}
