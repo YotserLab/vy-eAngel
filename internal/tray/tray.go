@@ -188,3 +188,31 @@ func CopyReference(reference string, runner CopyRunner) error {
 	}
 	return runner(reference)
 }
+
+// pngToICO wraps PNG image data in a minimal ICO container, which the Windows
+// shell requires for notification-area icons. ICO supports embedded PNG payload
+// directly, so no re-encoding is needed.
+func pngToICO(pngData []byte, width, height int) []byte {
+	if len(pngData) == 0 {
+		return nil
+	}
+	out := make([]byte, 0, 22+len(pngData))
+	// ICONDIR: reserved=0, type=1 (icon), count=1
+	out = append(out, 0, 0, 1, 0, 1, 0)
+	// ICONDIRENTRY
+	w, h := byte(width), byte(height)
+	if width >= 256 {
+		w = 0
+	}
+	if height >= 256 {
+		h = 0
+	}
+	out = append(out, w, h, 0, 0) // width, height, palette colors, reserved
+	out = append(out, 1, 0)       // color planes
+	out = append(out, 32, 0)      // bits per pixel
+	size := uint32(len(pngData))
+	out = append(out, byte(size), byte(size>>8), byte(size>>16), byte(size>>24))
+	out = append(out, 22, 0, 0, 0) // image data offset = 6 + 16
+	out = append(out, pngData...)
+	return out
+}

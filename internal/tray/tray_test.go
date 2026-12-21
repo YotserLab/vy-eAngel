@@ -130,3 +130,23 @@ func Test_ALT_R06CopyReferenceUsesVisibleReference(t *testing.T) {
 		t.Fatal("empty reference accepted")
 	}
 }
+
+func TestPNGToICOWrapsPNGWithValidHeader(t *testing.T) {
+	pngData := IconPNG()
+	ico := pngToICO(pngData, 32, 32)
+	if len(ico) != 22+len(pngData) {
+		t.Fatalf("ico length = %d, want %d", len(ico), 22+len(pngData))
+	}
+	if ico[0] != 0 || ico[1] != 0 || ico[2] != 1 || ico[4] != 1 {
+		t.Fatalf("invalid ICONDIR header: %v", ico[:6])
+	}
+	if ico[6] != 32 || ico[7] != 32 {
+		t.Fatalf("invalid dimensions in entry: %dx%d", ico[6], ico[7])
+	}
+	if ico[22] != 0x89 || ico[23] != 'P' {
+		t.Fatal("embedded payload is not the original PNG")
+	}
+	if got := pngToICO(nil, 32, 32); got != nil {
+		t.Fatal("empty png input must produce nil output")
+	}
+}

@@ -36,7 +36,7 @@ func StartPlatform(requestExit, download func(), downloadEnabled bool, settingsC
 	controller := NewController(requestExit, download, downloadEnabled)
 	start, end := systray.RunWithExternalLoop(func() {
 		// DSK-R08
-		systray.SetIcon(IconPNG())
+		systray.SetIcon(iconBytes())
 		systray.SetTooltip("vy-eAngel")
 		downloadItem := systray.AddMenuItem(DownloadTitle, DownloadTitle)
 		exitItem := systray.AddMenuItem(ExitTitle, ExitTitle)
