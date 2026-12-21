@@ -1,0 +1,19 @@
+# Change to an existing spec. The domains stay the source of truth (current state);
+# this file records the delta. Removed rule IDs are never reused.
+feature: 014-windows-support
+status: done                 # draft | approved | done
+summary: Add Windows support with GetLastInputInfo idle monitoring, native systray, PowerShell clipboard helper, registry Run-key autostart and zip packaging.
+adds:
+- DSK-R15
+- INT-R14
+- INT-R15
+changes:
+- DSK-R08
+- DSK-R14
+removes: []
+use_cases:
+- DSK-UC03
+tasks:
+- T40
+- T41
+- T42

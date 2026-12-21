@@ -544,3 +544,39 @@ T39:
   - webextension/src/content/externalTts.test.ts
   - webextension/src/content/overlay.ts
   - webextension/src/content/overlay.test.ts
+T40:
+  status: done
+  title: Implement Windows GetLastInputInfo idle backend and enable Windows tray
+  story: DSK-UC03
+  rules: [DSK-R08, DSK-R14, DSK-R15]
+  depends_on: []
+  files:
+  - internal/desktop/idle_windows.go
+  - internal/desktop/idlecalc.go
+  - internal/desktop/idlecalc_test.go
+  - internal/tray/tray_linux.go
+  - internal/tray/tray_stub.go
+T41:
+  status: done
+  title: Implement Windows clipboard helper and registry autostart
+  story: DSK-UC03
+  rules: [INT-R14, INT-R15]
+  depends_on: []
+  parallel: true
+  files:
+  - internal/clipboard/clipboard.go
+  - internal/clipboard/clipboard_linux.go
+  - internal/clipboard/clipboard_windows.go
+  - internal/clipboard/clipboard_test.go
+  - internal/config/autostart_windows.go
+  - internal/config/autostart_windows_test.go
+  - main.go
+T42:
+  status: done
+  title: Add Windows zip packaging target and documentation
+  story: DSK-UC03
+  rules: [INT-R14]
+  depends_on: [T40, T41]
+  files:
+  - Makefile
+  - README.md

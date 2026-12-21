@@ -59,9 +59,9 @@ rules:
       DSK-R07b: Invalid message data is rejected and never replaces the active library.
       DSK-R07c: The embedded library contains at least 8 messages, and at least half
         of them reference Revelation.
-  DSK-R08: On Linux, the application registers a tray icon through fyne.io/systray
-    StatusNotifier integration; if the tray backend is unavailable, the pet continues
-    without a tray.
+  DSK-R08: On Linux and Windows, the application registers a tray icon through
+    fyne.io/systray platform integration; if the tray backend is unavailable, the
+    pet continues without a tray.
   DSK-R09: The tray menu contains the download and exit actions plus a clearly separated
     settings area; settings items never duplicate or replace the download and exit
     actions.
@@ -82,8 +82,12 @@ rules:
         already running are ignored.
   DSK-R13: A validated downloaded library is cached at os.UserCacheDir()/vy-eangel/messages.json
     and preferred over the embedded library on later startups.
-  DSK-R14: On non-Linux platforms, idle and tray providers report unsupported status
-    and the pet continues running with core behavior.
+  DSK-R14: On platforms without a supported idle or tray backend, providers report
+    unsupported status and the pet continues running with core behavior.
+  DSK-R15: Windows idle monitoring uses the user32 GetLastInputInfo API through
+    golang.org/x/sys/windows, computing idle milliseconds from the tick count with
+    32-bit wraparound-safe subtraction while preserving the one-second polling and
+    safe-degradation rules.
 use_cases:
   DSK-UC01:
     priority: P1
@@ -149,6 +153,19 @@ use_cases:
       active library remains unchanged
     - Given a synchronization is already running, when the user selects download again,
       then the repeated selection is ignored
+  DSK-UC03:
+    priority: P2
+    story: User runs the pet on Windows with idle alerts tray clipboard and optional autostart
+    rules:
+    - DSK-R08
+    - DSK-R14
+    - DSK-R15
+    - INT-R14
+    - INT-R15
+    acceptance:
+    - Given Windows, when the user is idle beyond the threshold, then a biblical alert appears through the GetLastInputInfo backend
+    - Given Windows, when the tray opens, then the same settings and exit actions are available
+    - Given Windows without the clipboard helper, when copying a reference, then the failure is non-fatal
 edge_cases:
 - GNOME/Mutter idle monitor is unavailable -> DSK-R02b
 - Idle provider is polled twice within one second -> DSK-R02a

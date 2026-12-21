@@ -193,6 +193,11 @@ rules:
   INT-R13: When the larger alert canvas becomes visible, the window origin is clamped
     inside current monitor bounds so the full alert canvas remains visible when the
     compositor permits positioning.
+  INT-R14: Windows packaging provides a zip archive containing the amd64 executable,
+    with optional user-controlled autostart through the HKCU Run registry key disabled
+    by default.
+  INT-R15: Clipboard copy uses platform-appropriate helpers, wl-copy or xclip on Linux
+    and PowerShell Set-Clipboard on Windows, and unavailable helpers degrade non-fatally.
 use_cases:
   INT-UC01:
     priority: P1

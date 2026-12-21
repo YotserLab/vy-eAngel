@@ -4,7 +4,7 @@
 
 Anjo companheiro em vetor procedural para **desktop Linux** e **navegador (Chrome/Firefox)** — um mascote chibi que voa pela tela, reage ao mouse e ajuda na vigilância e na acessibilidade de leitura.
 
-## Desktop pet (Linux)
+## Desktop pet (Linux e Windows)
 
 Binário único em Go/Ebitengine, sem assets externos — o anjo é desenhado proceduralmente:
 
@@ -18,12 +18,16 @@ Binário único em Go/Ebitengine, sem assets externos — o anjo é desenhado pr
 
 ### Instalação
 
-Baixe `vy-eangel-linux-amd64` na aba [Releases](https://github.com/YotserLab/vy-eAngel/releases):
+Baixe o binário na aba [Releases](https://github.com/YotserLab/vy-eAngel/releases):
+
+**Linux** — `vy-eangel-linux-amd64`:
 
 ```sh
 chmod +x vy-eangel-linux-amd64
 ./vy-eangel-linux-amd64
 ```
+
+**Windows** — `vy-eangel-windows-amd64.zip`: descompacte e execute `vy-eangel-windows-amd64.exe`. No Windows a ociosidade usa a API nativa `GetLastInputInfo` e a cópia de referências usa PowerShell; o pouso em janelas (experimental) continua exclusivo do X11/Linux.
 
 ## Extensão de navegador (Chrome/Firefox)
 
@@ -50,6 +54,7 @@ Requisitos: Go, Node.js/npm, make.
 
 ```sh
 make build       # binário desktop em bin/vy-eangel
+make build-windows  # bin/vy-eangel-windows-amd64.zip
 make ext-build   # extensão em webextension/dist/{chrome,firefox}
 make verify      # verificação completa: vet, testes, race, extensão e gates vy-spec
 ```

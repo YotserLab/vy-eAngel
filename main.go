@@ -8,18 +8,17 @@ import (
 	"log"
 	"math/rand"
 	"os"
-	"strings"
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/yotserlab/vy-eangel/internal/audio"
+	"github.com/yotserlab/vy-eangel/internal/clipboard"
 	"github.com/yotserlab/vy-eangel/internal/config"
 	"github.com/yotserlab/vy-eangel/internal/desktop"
 	"github.com/yotserlab/vy-eangel/internal/messages"
 	"github.com/yotserlab/vy-eangel/internal/pet"
 	"github.com/yotserlab/vy-eangel/internal/tray"
 	"github.com/yotserlab/vy-eangel/internal/window"
-	"os/exec"
 )
 
 type cliOptions struct {
@@ -136,19 +135,8 @@ func run(args []string) error {
 				alertSettings.RequestPreview()
 			case tray.ActionCopyReference:
 				ref := game.AlertReference()
-				_ = tray.CopyReference(ref, func(v string) error {
-					if path, err := exec.LookPath("wl-copy"); err == nil {
-						cmd := exec.Command(path)
-						cmd.Stdin = strings.NewReader(v)
-						return cmd.Run()
-					}
-					if path, err := exec.LookPath("xclip"); err == nil {
-						cmd := exec.Command(path, "-selection", "clipboard")
-						cmd.Stdin = strings.NewReader(v)
-						return cmd.Run()
-					}
-					return fmt.Errorf("clipboard tool unavailable")
-				})
+				// INT-R15
+				_ = tray.CopyReference(ref, clipboard.CopyText)
 			}
 			applyProfile()
 			_ = config.Save(configPath, cfg)

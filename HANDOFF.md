@@ -74,12 +74,12 @@ uv run /var/home/can/.var/app/ai.devin.Desktop/config/devin/skills/vy-spec/scrip
 - The current session is Wayland; compositors may ignore global window positioning, resizing and always-on-top requests.
 - X11 perching is experimental and sparse. Wayland compositor-specific perch backends are not implemented; unsupported backends must preserve normal pet behavior.
 - The X11 idle fallback requires the external `xprintidle` command; GNOME/Mutter remains the primary provider.
-- Tray integration is Linux-first; non-Linux platforms report unsupported and keep core pet behavior.
+- Tray integration works on Linux and Windows (fyne/systray, pure Go cross-compile); other platforms report unsupported and keep core pet behavior. Files with `_linux`/`_windows` suffixes carry implicit build constraints that explicit `//go:build` tags cannot override — platform-shared code must live in neutrally named files.
 - `osv-scanner` was not installed during the final scan attempt. Trufflehog scan was clean.
 
 ## Possible next steps
 
-- Review and approve feature 012, then implement T29-T35. First task: T29, cross-browser Manifest V3 TypeScript extension scaffold.
+- Publish release v0.2.0 with the Windows binary (`make build-windows` produces bin/vy-eangel-windows-amd64.zip); windows runtime behavior is compile-verified but not yet smoke-tested on a real Windows machine.
 - Configure the fixed public HTTPS message URL, then enable the tray download item.
 - Add tray UI controls for theme filter, quiet hours, sound and monitor selection if desired; these are currently persistent config-file settings.
 - Improve X11 perch behavior with real window-close/move tracking and multi-monitor coordinate validation.
