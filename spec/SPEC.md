@@ -64,13 +64,14 @@
 - `DSK-R05` While the user remains idle after an alert hides, the next alert starts after a random interval from the configured recurrence profile; the default sparse profile is uniformly distributed from 120 to 300 seconds inclusive.
 - `DSK-R06` When system idle time falls below 60000 milliseconds, any visible alert is hidden and the alert schedule resets.
 - `DSK-R07` {'summary': 'Message libraries use versioned validated JSON data', 'parts': {'DSK-R07a': 'Message library JSON has version 1 and a non-empty messages list whose entries have unique id up to 64 characters, text up to 500 characters and reference up to 40 characters.', 'DSK-R07b': 'Invalid message data is rejected and never replaces the active library.', 'DSK-R07c': 'The embedded library contains at least 8 messages, and at least half of them reference Revelation.'}}
-- `DSK-R08` On Linux, the application registers a tray icon through fyne.io/systray StatusNotifier integration; if the tray backend is unavailable, the pet continues without a tray.
+- `DSK-R08` On Linux and Windows, the application registers a tray icon through fyne.io/systray platform integration; if the tray backend is unavailable, the pet continues without a tray.
 - `DSK-R09` The tray menu contains the download and exit actions plus a clearly separated settings area; settings items never duplicate or replace the download and exit actions.
 - `DSK-R10` While the fixed public message URL is empty, the tray download item is visible and disabled and no network request is made.
 - `DSK-R11` Selecting the tray item "Sair" requests application termination through the same shutdown path as the right mouse button.
 - `DSK-R12` {'summary': 'Manual message synchronization is constrained and non-destructive', 'parts': {'DSK-R12a': 'Message downloads use HTTPS GET with a timeout of 5 seconds and a response limit of 65536 bytes.', 'DSK-R12b': 'Network access occurs only after the user selects the download item; no background synchronization occurs.', 'DSK-R12c': 'A downloaded library replaces the active library only after schema validation succeeds.', 'DSK-R12d': 'Concurrent or repeated download selections while synchronization is already running are ignored.'}}
 - `DSK-R13` A validated downloaded library is cached at os.UserCacheDir()/vy-eangel/messages.json and preferred over the embedded library on later startups.
-- `DSK-R14` On non-Linux platforms, idle and tray providers report unsupported status and the pet continues running with core behavior.
+- `DSK-R14` On platforms without a supported idle or tray backend, providers report unsupported status and the pet continues running with core behavior.
+- `DSK-R15` Windows idle monitoring uses the user32 GetLastInputInfo API through golang.org/x/sys/windows, computing idle milliseconds from the tick count with 32-bit wraparound-safe subtraction while preserving the one-second polling and safe-degradation rules.
 
 **Stories:**
 - `DSK-UC01` [P1] User leaves the computer and receives sparse biblical warning alerts (DSK-R01, DSK-R02, DSK-R03, DSK-R04, DSK-R05, DSK-R06)
@@ -82,11 +83,10 @@
   - Given the embedded library, when startup loads messages, then every entry has unique id text and reference
   - Given the embedded library, when startup loads messages, then it has at least 8 messages and at least half reference Revelation
   - Given invalid message data, when validation runs, then it is rejected and does not replace the active library
-- `DSK-UC03` [P1] User controls the pet through the Linux tray icon (DSK-R08, DSK-R09, DSK-R10, DSK-R11, DSK-R14)
-  - Given the tray backend is available, when the menu opens, then it shows download and exit items
-  - Given the fixed public URL is empty, when the menu opens, then the download item is visible and disabled
-  - Given the tray menu is open, when the user selects Sair, then application termination is requested
-  - Given the tray backend is unavailable, when the app starts, then the pet continues without a tray
+- `DSK-UC03` [P2] User runs the pet on Windows with idle alerts tray clipboard and optional autostart (DSK-R08, DSK-R14, DSK-R15, INT-R14, INT-R15)
+  - Given Windows, when the user is idle beyond the threshold, then a biblical alert appears through the GetLastInputInfo backend
+  - Given Windows, when the tray opens, then the same settings and exit actions are available
+  - Given Windows without the clipboard helper, when copying a reference, then the failure is non-fatal
 - `DSK-UC04` [P2] User manually downloads a validated replacement message library (DSK-R12, DSK-R13)
   - Given a configured HTTPS URL, when the user selects download, then the client performs one GET with a 5 second timeout
   - Given a valid downloaded library, when validation succeeds, then it is cached and preferred on later startups
@@ -162,6 +162,8 @@
 - `INT-R11` Wayland window interaction is implemented only behind compositor-specific experimental backends and otherwise reports unsupported while preserving core pet behavior.
 - `INT-R12` Diagnostic command-line flags support test-alert, exit-after, no-tray and no-perch for the current process only and never overwrite persistent configuration.
 - `INT-R13` When the larger alert canvas becomes visible, the window origin is clamped inside current monitor bounds so the full alert canvas remains visible when the compositor permits positioning.
+- `INT-R14` Windows packaging provides a zip archive containing the amd64 executable, with optional user-controlled autostart through the HKCU Run registry key disabled by default.
+- `INT-R15` Clipboard copy uses platform-appropriate helpers, wl-copy or xclip on Linux and PowerShell Set-Clipboard on Windows, and unavailable helpers degrade non-fatally.
 
 **Stories:**
 - `INT-UC01` [P1] User configures and tests the pet through persistent tray-accessible settings (INT-R01, INT-R02, INT-R03)
@@ -247,6 +249,34 @@
   - Given the external service fails, when narration starts, then browser speechSynthesis narrates instead and a non-sensitive warning is shown
   - Given the user has not acknowledged text sending, when saving enabled configuration, then validation blocks it with a per-field error
 
+## menu (MNU) - In-window right-click context menu of the desktop pet with quick devotional and control actions.
+- **ContextMenu**: open, focused_index, items
+- **PauseState**: active, expires_at
+- States ContextMenu: closed -> open -> closed
+- States PauseState: inactive -> paused -> inactive
+- `MNU-R01` Pressing the right mouse button without Ctrl toggles an in-window context menu drawn inside the pet window; opening the menu never closes the application and Ctrl plus right mouse button remains the direct exit shortcut.
+- `MNU-R02` {'summary': 'The context menu is deterministic vector-rendered and operable by mouse and keyboard', 'parts': {'MNU-R02a': 'Menu items are rendered procedurally inside the pet window without external assets, using the same deterministic vector pipeline as the pet scenes.', 'MNU-R02b': 'Menu items are navigable with up and down arrow keys plus Enter to activate, and the focused item is visually highlighted.', 'MNU-R02c': 'Pressing Escape, clicking outside the menu or selecting an item closes the menu.', 'MNU-R02d': 'While the menu is open, autonomous pet physics pauses and resumes when the menu closes.'}}
+- `MNU-R03` The context menu contains exactly these actions in the first increment: test alert now, copy last reference, pause alerts for 30 minutes, pet the angel, about and exit; exit uses the same shutdown path as Ctrl plus right mouse button.
+- `MNU-R04` Selecting test alert now immediately shows a random eligible message through the standard alert path regardless of idle time, and the normal idle schedule resumes afterwards.
+- `MNU-R05` {'summary': 'Alert vigilance can be paused for a bounded period', 'parts': {'MNU-R05a': 'Selecting pause alerts for 30 minutes suppresses new alerts for 30 minutes and the pause expires automatically without user intervention.', 'MNU-R05b': 'While paused, idle monitoring continues running and existing visible alerts are not forced to hide.', 'MNU-R05c': 'When the pause expires, the alert schedule resets as if the user had returned from activity.'}}
+- `MNU-R06` Selecting copy last reference copies the reference of the most recently shown alert message through the platform clipboard helper; when no alert has been shown yet or the helper is unavailable, the action degrades non-fatally with visual feedback in the menu.
+- `MNU-R07` Selecting pet the angel plays a bounded affection animation of at most 180 updates and then the previous behavior state resumes.
+- `MNU-R08` Selecting about shows an in-window panel with application version and repository URL, dismissible with Escape or click.
+
+**Stories:**
+- `MNU-UC01` [P1] User opens the context menu and triggers quick actions (MNU-R01, MNU-R02, MNU-R02a, MNU-R02b, MNU-R02c, MNU-R02d, MNU-R03)
+  - Given the angel is visible, when the user right clicks without Ctrl, then the context menu opens and the application keeps running
+  - Given the menu is open, when the user presses Escape or clicks outside, then the menu closes and physics resumes
+  - Given the menu is open, when the user navigates with arrow keys and presses Enter, then the highlighted action activates
+  - Given the menu is open, when the user selects exit, then the application terminates through the standard shutdown path
+- `MNU-UC02` [P1] User tests alerts, copies references and pauses vigilance from the menu (MNU-R04, MNU-R05, MNU-R05a, MNU-R05b, MNU-R05c, MNU-R06)
+  - Given the menu is open, when the user selects test alert now, then an alert appears immediately regardless of idle time
+  - Given alerts are paused, when 30 minutes elapse, then the pause expires automatically and the schedule resets
+  - Given an alert was shown, when the user selects copy last reference, then the reference reaches the clipboard or the failure is non-fatal
+- `MNU-UC03` [P2] User pets the angel and views the about panel (MNU-R07, MNU-R08)
+  - Given the menu is open, when the user selects pet the angel, then a bounded affection animation plays and the previous behavior resumes
+  - Given the menu is open, when the user selects about, then a panel shows version and repository URL until dismissed
+
 ## Non-functional
 - `NF01` The application targets the Ebitengine default update cadence of 60 updates per second.
 - `NF02` Runtime dependencies are pinned through go.mod and go.sum, and dependency vulnerability scanning is part of completion verification.
@@ -314,6 +344,8 @@
 - `D20` Transfer external TTS audio to content scripts as base64 data URLs in extension messages rather than fetching remote audio from page context, keeping keys and endpoints inside the background worker.
 
 ## Data model
+- **ContextMenu**: open: whether the in-window menu is visible, focused_index: keyboard-highlighted item index, items: ordered action labels and identifiers
+- **PauseState**: active: whether alert vigilance is paused, expires_at: tick or timestamp when the pause ends automatically
 - **ExternalTtsConfig**: provider_kind: openai-speech or azure-speech adapter selector, endpoint: HTTPS URL for OpenAI-compatible speech endpoints, region: Azure Speech region for official subscriptions, voice: neural voice name such as pt-BR-FranciscaNeural, key_storage: explicit browser local or sync storage choice, enabled: whether external narration replaces browser speechSynthesis, consented: explicit acknowledgement that narration text is sent to the service
 - **ExternalAudio**: mime_type: audio mime type returned by the provider, base64_data: audio bytes encoded for extension message transfer, duration: playback duration in seconds when known
 - **Pet**: x: float64 horizontal window position in pixels, y: float64 vertical window position in pixels, vx: float64 horizontal velocity in pixels per update, vy: float64 vertical velocity in pixels per update squared integration, state: enum flying falling walking sleeping dragging, tick: integer monotonic behavior tick
@@ -369,7 +401,7 @@
 - [x] `T09` Implement GNOME Mutter idle monitoring with safe fallback (DSK-UC01, P1) **MVP** after T08
 - [x] `T10` Implement embedded validated biblical message library (DSK-UC02, P1) **MVP** after T09
 - [x] `T11` Implement alert scheduler and trumpet balloon integration (DSK-UC01, P1) **MVP** after T10
-- [x] `T12` Implement Linux tray icon with disabled download item and exit (DSK-UC03, P1) **MVP** after T11
+- [x] `T12` Implement Linux tray icon with disabled download item and exit (DSK-UC03, P2) after T11
 - [x] `T13` Implement manual message sync client and validated cache (DSK-UC04, P2) after T12
 - [x] `T14` Implement blinking cursor gaze and subtle vector effects (CMP-UC01, P1) **MVP** after T08
 - [x] `T15` Implement click wave drag surprise and release reactions (CMP-UC01, P1) **MVP** after T14
@@ -397,6 +429,12 @@
 - [x] `T37` Implement external TTS provider configuration validation consent and storage (TTS-UC01, P1) **MVP** [parallel] after T34
 - [x] `T38` Implement background external TTS audio client timeout retry and test action (TTS-UC01, P1) **MVP** after T37
 - [x] `T39` Implement external audio playback controller fallback and narration integration (TTS-UC01, P1) **MVP** after T38
+- [x] `T40` Implement Windows GetLastInputInfo idle backend and enable Windows tray (DSK-UC03, P2)
+- [x] `T41` Implement Windows clipboard helper and registry autostart (DSK-UC03, P2) [parallel]
+- [x] `T42` Add Windows zip packaging target and documentation (DSK-UC03, P2) after T40, T41
+- [ ] `T43` Render and operate the in-window context menu (MNU-UC01, P1) **MVP**
+- [ ] `T44` Wire menu actions for alert test copy reference and pause (MNU-UC02, P1) **MVP** after T43
+- [ ] `T45` Add petting affection animation and about panel (MNU-UC03, P2) after T43
 
 ## Changelog (features)
 - `001-autonomous-flight-cycle` [done] Add the missing autonomous flight-to-fall cycle and cruising ascent already approved in the design. (adds: PET-R13, PET-R14)
@@ -412,6 +450,8 @@
 - `011-intentional-exit-shortcut` [done] Require Ctrl plus right click for direct mouse termination so accidental right clicks do not close the pet. (changes: PET-R08)
 - `012-browser-ai-companion` [done] Add a Chrome/Firefox browser companion with overlay pet behavior, automatic readability-style page processing, browser TTS accessibility narration and optional user-configured AI summaries. (adds: BRW-R01, BRW-R02, BRW-R03, BRW-R03a, BRW-R03b, BRW-R03c, BRW-R04, BRW-R05, BRW-R06, BRW-R06a, BRW-R06b, BRW-R07, BRW-R08, BRW-R09, BRW-R10, BRW-R11, BRW-R12, BRW-R13, BRW-R13a, BRW-R13b, BRW-R14, BRW-R14a, BRW-R14b, BRW-R14c, BRW-R15, BRW-R15a, BRW-R15b, BRW-R15c, BRW-R15d, BRW-R08a, BRW-R08b, BRW-R08c, BRW-R08d)
 - `013-external-tts` [done] Add optional user-configured external neural TTS (OpenAI-compatible endpoints and official Azure Speech) with mandatory consent, background-only requests and browser speechSynthesis fallback. (adds: TTS-R01, TTS-R02, TTS-R02a, TTS-R02b, TTS-R02c, TTS-R03, TTS-R04, TTS-R04a, TTS-R04b, TTS-R04c, TTS-R05, TTS-R06)
+- `014-windows-support` [done] Add Windows support with GetLastInputInfo idle monitoring, native systray, PowerShell clipboard helper, registry Run-key autostart and zip packaging. (adds: DSK-R15, INT-R14, INT-R15; changes: DSK-R08, DSK-R14)
+- `015-pet-context-menu` [draft] Right-click context menu drawn inside the pet window with quick actions — test alert, copy reference, pause vigilance 30 minutes, pet the angel, about panel and exit — operable by mouse and keyboard. (adds: MNU-R01, MNU-R02, MNU-R03, MNU-R04, MNU-R05, MNU-R06, MNU-R07, MNU-R08)
 
 ---
 Gate status: OK

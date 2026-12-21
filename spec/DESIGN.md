@@ -111,6 +111,14 @@
 
 ## Data Model
 
+### ContextMenu
+
+Fields: open: whether the in-window menu is visible, focused_index: keyboard-highlighted item index, items: ordered action labels and identifiers
+
+### PauseState
+
+Fields: active: whether alert vigilance is paused, expires_at: tick or timestamp when the pause ends automatically
+
 ### ExternalTtsConfig
 
 Fields: provider_kind: openai-speech or azure-speech adapter selector, endpoint: HTTPS URL for OpenAI-compatible speech endpoints, region: Azure Speech region for official subscriptions, voice: neural voice name such as pt-BR-FranciscaNeural, key_storage: explicit browser local or sync storage choice, enabled: whether external narration replaces browser speechSynthesis, consented: explicit acknowledgement that narration text is sent to the service

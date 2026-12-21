@@ -580,3 +580,34 @@ T42:
   files:
   - Makefile
   - README.md
+T43:
+  status: todo
+  title: Render and operate the in-window context menu
+  story: MNU-UC01
+  rules: [MNU-R01, MNU-R02, MNU-R02a, MNU-R02b, MNU-R02c, MNU-R02d, MNU-R03]
+  depends_on: []
+  files:
+  - internal/pet/menu.go
+  - internal/pet/menu_test.go
+  - main.go
+T44:
+  status: todo
+  title: Wire menu actions for alert test copy reference and pause
+  story: MNU-UC02
+  rules: [MNU-R04, MNU-R05, MNU-R05a, MNU-R05b, MNU-R05c, MNU-R06]
+  depends_on: [T43]
+  files:
+  - internal/desktop/alert.go
+  - internal/clipboard/clipboard.go
+  - internal/pet/menu.go
+  - main.go
+T45:
+  status: todo
+  title: Add petting affection animation and about panel
+  story: MNU-UC03
+  rules: [MNU-R07, MNU-R08]
+  depends_on: [T43]
+  files:
+  - internal/pet/menu.go
+  - internal/pet/scene.go
+  - internal/pet/scene_test.go

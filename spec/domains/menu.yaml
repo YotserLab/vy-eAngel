@@ -1,0 +1,68 @@
+domain: menu
+prefix: MNU
+summary: In-window right-click context menu of the desktop pet with quick devotional and control actions.
+entities:
+  ContextMenu:
+  - open
+  - focused_index
+  - items
+  PauseState:
+  - active
+  - expires_at
+states:
+  ContextMenu: closed -> open -> closed
+  PauseState: inactive -> paused -> inactive
+permissions:
+  user:
+  - open_menu
+  - navigate_menu
+  - activate_item
+rules:
+  MNU-R01: Pressing the right mouse button without Ctrl toggles an in-window context menu drawn inside the pet window; opening the menu never closes the application and Ctrl plus right mouse button remains the direct exit shortcut.
+  MNU-R02:
+    summary: The context menu is deterministic vector-rendered and operable by mouse and keyboard
+    parts:
+      MNU-R02a: Menu items are rendered procedurally inside the pet window without external assets, using the same deterministic vector pipeline as the pet scenes.
+      MNU-R02b: Menu items are navigable with up and down arrow keys plus Enter to activate, and the focused item is visually highlighted.
+      MNU-R02c: Pressing Escape, clicking outside the menu or selecting an item closes the menu.
+      MNU-R02d: While the menu is open, autonomous pet physics pauses and resumes when the menu closes.
+  MNU-R03: "The context menu contains exactly these actions in the first increment: test alert now, copy last reference, pause alerts for 30 minutes, pet the angel, about and exit; exit uses the same shutdown path as Ctrl plus right mouse button."
+  MNU-R04: Selecting test alert now immediately shows a random eligible message through the standard alert path regardless of idle time, and the normal idle schedule resumes afterwards.
+  MNU-R05:
+    summary: Alert vigilance can be paused for a bounded period
+    parts:
+      MNU-R05a: Selecting pause alerts for 30 minutes suppresses new alerts for 30 minutes and the pause expires automatically without user intervention.
+      MNU-R05b: While paused, idle monitoring continues running and existing visible alerts are not forced to hide.
+      MNU-R05c: When the pause expires, the alert schedule resets as if the user had returned from activity.
+  MNU-R06: Selecting copy last reference copies the reference of the most recently shown alert message through the platform clipboard helper; when no alert has been shown yet or the helper is unavailable, the action degrades non-fatally with visual feedback in the menu.
+  MNU-R07: Selecting pet the angel plays a bounded affection animation of at most 180 updates and then the previous behavior state resumes.
+  MNU-R08: Selecting about shows an in-window panel with application version and repository URL, dismissible with Escape or click.
+use_cases:
+  MNU-UC01:
+    priority: P1
+    story: User opens the context menu and triggers quick actions
+    rules: [MNU-R01, MNU-R02, MNU-R02a, MNU-R02b, MNU-R02c, MNU-R02d, MNU-R03]
+    acceptance:
+      - "Given the angel is visible, when the user right clicks without Ctrl, then the context menu opens and the application keeps running"
+      - "Given the menu is open, when the user presses Escape or clicks outside, then the menu closes and physics resumes"
+      - "Given the menu is open, when the user navigates with arrow keys and presses Enter, then the highlighted action activates"
+      - "Given the menu is open, when the user selects exit, then the application terminates through the standard shutdown path"
+  MNU-UC02:
+    priority: P1
+    story: User tests alerts, copies references and pauses vigilance from the menu
+    rules: [MNU-R04, MNU-R05, MNU-R05a, MNU-R05b, MNU-R05c, MNU-R06]
+    acceptance:
+      - "Given the menu is open, when the user selects test alert now, then an alert appears immediately regardless of idle time"
+      - "Given alerts are paused, when 30 minutes elapse, then the pause expires automatically and the schedule resets"
+      - "Given an alert was shown, when the user selects copy last reference, then the reference reaches the clipboard or the failure is non-fatal"
+  MNU-UC03:
+    priority: P2
+    story: User pets the angel and views the about panel
+    rules: [MNU-R07, MNU-R08]
+    acceptance:
+      - "Given the menu is open, when the user selects pet the angel, then a bounded affection animation plays and the previous behavior resumes"
+      - "Given the menu is open, when the user selects about, then a panel shows version and repository URL until dismissed"
+edge_cases:
+  - "Menu open while an alert balloon is visible -> MNU-R02a"
+  - "Copy reference before any alert was shown -> MNU-R06"
+  - "Pause selected twice within the same pause window -> MNU-R05a"
