@@ -1,6 +1,7 @@
 package pet
 
 import (
+	"image/color"
 	"math/rand"
 	"sync/atomic"
 
@@ -86,6 +87,7 @@ type WindowPercher interface {
 }
 
 type Game struct {
+	opaque      bool
 	model       *Model
 	positioner  WindowPositioner
 	resizer     windowResizer
@@ -132,6 +134,12 @@ func (g *Game) syncScreenSize() {
 
 func (g *Game) SetAlertController(controller *desktop.AlertController) {
 	g.alerts = controller
+}
+
+// SetOpaqueBackground enables a sky-colored backdrop, used when the window
+// cannot be transparent: without it the opaque window would show a black box.
+func (g *Game) SetOpaqueBackground() {
+	g.opaque = true
 }
 
 func (g *Game) SetMonitorIndex(index int) { g.monitor = ebitenMonitor{index: index} }
@@ -239,6 +247,9 @@ func (g *Game) Update() error {
 
 func (g *Game) Draw(screen *ebiten.Image) {
 	// PET-R10
+	if g.opaque {
+		screen.Fill(color.RGBA{R: 168, G: 213, B: 240, A: 255})
+	}
 	wave, surprised, openWings := g.model.Reaction()
 	options := SceneOptions{Blinking: g.model.Blinking(), Wave: wave, Surprised: surprised, OpenWings: openWings, Action: g.model.CompanionAction()}
 	// CMP-R02

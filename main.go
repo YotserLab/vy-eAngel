@@ -166,6 +166,9 @@ func run(args []string) error {
 		time.AfterFunc(opts.ExitAfter, requestExit)
 	}
 
+	if opts.Opaque {
+		game.SetOpaqueBackground()
+	}
 	ebiten.SetWindowSize(pet.WindowWidth, pet.WindowHeight)
 	ebiten.SetWindowDecorated(false)
 	ebiten.SetWindowFloating(true)
