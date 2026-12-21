@@ -1,6 +1,13 @@
 # vy-eAngel — desktop pet (Go/Ebitengine) + browser extension (TypeScript MV3)
 
 VYSPEC := python ../../../IDEs/skills/vy-spec/scripts/check.py
+# The asdf shim can silently drop GOOS/GOARCH inside sandboxed shells, which
+# makes cross-builds produce host-platform binaries with foreign filenames.
+# Resolve the real toolchain when available and always verify artifact formats.
+GO ?= $(shell ls ~/.asdf/installs/golang/*/go/bin/go 2>/dev/null | tail -1)
+ifeq ($(GO),)
+GO := go
+endif
 
 .PHONY: all build build-windows windows-check test vet race run clean ext-build ext-test ext-typecheck spec check verify install
 
@@ -12,7 +19,8 @@ build: ## compila o binário do desktop pet em bin/vy-eangel
 	go build -o bin/vy-eangel .
 
 build-windows: ## INT-R14: compila o executável Windows amd64 e empacota em zip
-	GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o bin/vy-eangel-windows-amd64.exe .
+	GOOS=windows GOARCH=amd64 CGO_ENABLED=0 $(GO) build -o bin/vy-eangel-windows-amd64.exe .
+	@file bin/vy-eangel-windows-amd64.exe | grep -q 'PE32+ executable' || { echo "ERRO: artifact is not a Windows PE32+ binary (cross-compile env lost)"; exit 1; }
 	cd bin && zip -q -j vy-eangel-windows-amd64.zip vy-eangel-windows-amd64.exe
 
 test: ## testes Go
@@ -50,8 +58,10 @@ check: ## trace + validate-code strict
 verify: vet test race ext-typecheck ext-test ext-build spec check windows-check ## verificação completa antes de commit
 
 windows-check: ## compila e vet o alvo Windows
-	GOOS=windows go vet ./...
-	GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o /tmp/vy-eangel-check.exe . && rm -f /tmp/vy-eangel-check.exe
+	GOOS=windows $(GO) vet ./...
+	GOOS=windows GOARCH=amd64 CGO_ENABLED=0 $(GO) build -o /tmp/vy-eangel-check.exe .
+	@file /tmp/vy-eangel-check.exe | grep -q 'PE32+ executable' || { echo "ERRO: windows-check artifact is not a PE32+ binary"; exit 1; }
+	rm -f /tmp/vy-eangel-check.exe
 
 clean: ## remove artefatos de build
 	rm -rf bin/vy-eangel webextension/dist

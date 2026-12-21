@@ -61,3 +61,8 @@
 - Adicionado log de startup em os.UserCacheDir/vy-eangel/vy-eangel.log (stderr é invisível em double-click no Windows) e fallback automático: falha de init gráfico relança uma vez com -opaque via os.Executable; erros não-gráficos (ex.: inotify exhaustion) propagam sem relançamento.
 - Aprendizado: os.Args[0] no Windows não resolve para exec.Command ("not found in $PATH") — usar os.Executable. Retry in-process de RunGame não é suportado de forma confiável pelo Ebitengine.
 - Erro posterior "não é um aplicativo válido para esta plataforma" no Windows era zip/extração corrompida no lado do usuário — zip da release verificado íntegro.
+
+## 2026-12-21 — incidente: binários Windows eram ELF Linux disfarçados
+- Causa raiz: o shim do asdf (~/.asdf/shims/go) dentro do sandbox flatpak descarta silenciosamente GOOS/GOARCH em parte das invocações; go build então compila para o host (linux/amd64) usando o nome de arquivo pedido (.exe), sem nenhum erro. O mesmo fenômeno causou o erro críptico de tray.StartPlatform no make durante a feature 014.
+- Intermitência: o build original v0.2.0 propagou as variáveis e era PE genuíno (rodou no Wine/Windows); os rebuilds v0.2.1 saíram ELF. Sintoma no Windows: "não é um aplicativo válido para esta plataforma" — diagnosticado por eliminação (hash íntegro, putty MSVC x64 funcionando, hello-world Go falhando) até `file` revelar ELF no payload.
+- Correção estrutural no Makefile: GO aponta para o toolchain real (~/.asdf/installs/golang/*/go/bin/go) quando presente, e build-windows/windows-check verificam `file ... | grep PE32+` — build falha alto em vez de publicar artefato errado. Lição: verificar formato do artefato (file/magic bytes) em todo pipeline cross-compile.
