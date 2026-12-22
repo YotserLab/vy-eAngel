@@ -201,7 +201,7 @@ func (m *Model) EndDrag() {
 		return
 	}
 
-	// PET-R07a
+	// PET-R07/PET-R07a
 	if m.y >= m.floorY() {
 		m.y = m.floorY()
 		m.enterWalking()

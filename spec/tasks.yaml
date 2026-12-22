@@ -751,7 +751,7 @@ T58:
   - internal/pet/game.go
   - main.go
 T59:
-  status: todo
+  status: done
   title: Static mode config, model freeze and panel toggle
   story: PET-UC02
   rules: [PET-R07, PET-R07a, PET-R07b]
