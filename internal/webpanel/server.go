@@ -23,6 +23,7 @@ type StatusProvider func() Status
 type Status struct {
 	UpcomingEvents []EventStatus `json:"upcoming_events"`
 	Focus          FocusStatus   `json:"focus"`
+	// UPD-R03: discrete non-repetitive notification surfaces.
 	// UPD-R03a: panel banner data.
 	Update *UpdateStatus `json:"update,omitempty"`
 }

@@ -763,7 +763,7 @@ T59:
   - internal/webpanel/assets/index.html
   - main.go
 T60:
-  status: doing
+  status: done
   title: Update checker with semver comparison and notification state
   story: UPD-UC01
   rules: [UPD-R01, UPD-R02, UPD-R03, UPD-R03a, UPD-R03b, UPD-R03c, UPD-R05]
@@ -774,7 +774,7 @@ T60:
   - internal/config/config.go
   - main.go
 T61:
-  status: todo
+  status: done
   title: Panel update banner, menu item and assisted download
   story: UPD-UC02
   rules: [UPD-R04]

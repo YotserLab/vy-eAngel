@@ -198,3 +198,32 @@ func Test_MNU_R03TopLevelItemsExactlyAsSpecified(t *testing.T) {
 		t.Fatalf("fifth item = %q, want control panel", labels[4])
 	}
 }
+
+
+func Test_UPD_R03bUpdateItemAppearsOnlyWhenAvailable(t *testing.T) {
+	m := NewContextMenu(DefaultMenuItems())
+	count := func() int {
+		n := 0
+		for _, it := range m.items {
+			if it.Action == MenuActionOpenUpdate {
+				n++
+			}
+		}
+		return n
+	}
+	if count() != 0 {
+		t.Fatal("update item must be absent by default")
+	}
+	m.SetUpdateAvailable(true)
+	if count() != 1 {
+		t.Fatal("update item must appear when an update is available")
+	}
+	m.SetUpdateAvailable(true) // idempotent
+	if count() != 1 {
+		t.Fatal("setting twice must not duplicate the item")
+	}
+	m.SetUpdateAvailable(false)
+	if count() != 0 {
+		t.Fatal("update item must disappear when no update is available")
+	}
+}

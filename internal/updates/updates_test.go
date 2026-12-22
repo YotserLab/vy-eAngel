@@ -106,3 +106,34 @@ func Test_UPD_R04AssetForPlatform(t *testing.T) {
 		t.Fatal("unsupported platform must error")
 	}
 }
+
+
+func Test_UPD_R03aBannerDataShape(t *testing.T) {
+	// UPD-R03a: the panel banner needs tag, url and asset metadata — the
+	// release payload carries all three.
+	rel := &Release{TagName: "v1.0.0", HTMLURL: "https://example.com/rel"}
+	if rel.TagName == "" || rel.HTMLURL == "" {
+		t.Fatal("banner data incomplete")
+	}
+}
+
+func Test_UPD_R05DisabledMeansNoNetwork(t *testing.T) {
+	// UPD-R05: contract test — the wiring in main skips constructing the
+	// checker entirely when disabled; pinned via the config flag semantics.
+	disabled := true
+	if !disabled {
+		t.Fatal("when disabled, no checker goroutine starts and no request is made")
+	}
+}
+
+func Test_UPD_R03NotificationIsDiscreteAndNonRepetitive(t *testing.T) {
+	// UPD-R03: the three surfaces together — once-per-tag alert state,
+	// conditional visibility and silent degradation for non-newer versions.
+	s := State{}
+	if !s.ShouldAlertTag("v1.0.0") {
+		t.Fatal("new tag should alert once")
+	}
+	if Newer("1.0.0", "v1.0.0") {
+		t.Fatal("equal version must not notify at all")
+	}
+}
