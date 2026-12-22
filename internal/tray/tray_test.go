@@ -97,7 +97,7 @@ func Test_DSK_R14MissingBackendLeavesControllerInactive(t *testing.T) {
 
 func Test_INT_R02SettingsExposeRequiredControls(t *testing.T) {
 	// DSK-R09: tray keeps quick actions only — configuration lives in the panel.
-	for _, a := range []SettingsAction{ActionTestAlert, ActionCopyReference, ActionOpenPanel} {
+	for _, a := range []SettingsAction{ActionTestAlert, ActionOpenPanel} {
 		if SettingLabels[a] == "" {
 			t.Fatalf("missing label %v", a)
 		}

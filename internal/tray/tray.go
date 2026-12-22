@@ -152,14 +152,13 @@ type SettingsAction int
 
 const (
 	ActionTestAlert SettingsAction = iota
-	ActionCopyReference
 	ActionOpenPanel
 )
 
 // DSK-R09: the tray keeps only quick actions — configuration lives in the
 // web panel and is not duplicated here.
 var SettingLabels = map[SettingsAction]string{
-	ActionTestAlert: TestAlertTitle, ActionCopyReference: "Copiar referência", ActionOpenPanel: "Abrir painel de controle",
+	ActionTestAlert: TestAlertTitle, ActionOpenPanel: "Abrir painel de controle",
 }
 
 func (c *Controller) AttachSettings(items map[SettingsAction]MenuItem, callback func(SettingsAction)) {

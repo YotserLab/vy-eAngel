@@ -445,10 +445,6 @@ func run(args []string) error {
 			switch action {
 			case tray.ActionTestAlert:
 				alertSettings.RequestPreview()
-			case tray.ActionCopyReference:
-				ref := game.AlertReference()
-				// INT-R15
-				_ = tray.CopyReference(ref, clipboard.CopyText)
 			case tray.ActionOpenPanel:
 				// DSK-R09: configuration lives in the web panel.
 				if panelURL != "" {
