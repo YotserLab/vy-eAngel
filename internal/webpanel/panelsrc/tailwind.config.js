@@ -1,5 +1,5 @@
 module.exports = {
-  content: ["./panelsrc/index.src.html"],
+  content: ["./index.src.html"],
   theme: { extend: {} },
   plugins: [],
 }
