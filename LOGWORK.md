@@ -120,3 +120,8 @@
 
 - Ciclo de vida de lembretes únicos: `fired_at` persistido no config após disparar (nunca repete), seção "arquivados" colapsada no painel com reativar/remover, purge automático após `reminder_archive_days` (default 30, configurável no painel); recorrentes nunca arquivam/expiram. Hot reload cobre tudo.
 - Fix infra: tailwind content path errado gerava CSS vazio (painel sem estilo); `make run` elevando soft fd limit corrige o InotifyInit EMFILE do Ebitengine no host (soft 1024 herdado do shell, hard 524288).
+
+## 2026-01 — feature 024-panel-tabs-tray-slim (T66–T67, FINISHED)
+
+- Painel reorganizado em tabs (Visão geral, Lembretes, Foco, Mensagens, Configurações) com persistência da aba em localStorage; agora cobre TODAS as configurações user-facing (adicionados alerts_enabled e idle_threshold_ms que só existiam no tray). Tray enxuto: só testar alerta, copiar referência e novo item "Abrir painel de controle" — INT-R02 e DSK-R09 alteradas formalmente na spec.
+- WEB-R11 nova: painel é a superfície completa de configuração, organizado em tabs.

@@ -1,0 +1,15 @@
+feature: 024-panel-tabs-tray-slim
+status: done
+summary: Panel reorganized into tabs covering every user-facing setting, and the tray menu slimmed to quick actions plus open-panel since configuration migrated fully to the web panel.
+adds:
+- WEB-R11
+changes:
+- DSK-R09
+- INT-R02
+removes: []
+use_cases:
+- WEB-UC02
+- DSK-UC03
+tasks:
+- T66
+- T67

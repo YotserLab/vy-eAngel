@@ -151,19 +151,15 @@ func IconPNG() []byte {
 type SettingsAction int
 
 const (
-	ActionToggleAlerts SettingsAction = iota
-	ActionThreshold30
-	ActionThreshold60
-	ActionThreshold120
-	ActionFrequencySparse
-	ActionFrequencyNormal
-	ActionFrequencyFrequent
-	ActionTestAlert
+	ActionTestAlert SettingsAction = iota
 	ActionCopyReference
+	ActionOpenPanel
 )
 
+// DSK-R09: the tray keeps only quick actions — configuration lives in the
+// web panel and is not duplicated here.
 var SettingLabels = map[SettingsAction]string{
-	ActionToggleAlerts: "Ativar/desativar alertas", ActionThreshold30: "Ocioso 30s", ActionThreshold60: "Ocioso 60s", ActionThreshold120: "Ocioso 120s", ActionFrequencySparse: "Recorrência rara", ActionFrequencyNormal: "Recorrência normal", ActionFrequencyFrequent: "Recorrência frequente", ActionTestAlert: TestAlertTitle, ActionCopyReference: "Copiar referência",
+	ActionTestAlert: TestAlertTitle, ActionCopyReference: "Copiar referência", ActionOpenPanel: "Abrir painel de controle",
 }
 
 func (c *Controller) AttachSettings(items map[SettingsAction]MenuItem, callback func(SettingsAction)) {

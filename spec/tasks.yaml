@@ -824,3 +824,22 @@ T65:
   depends_on: [T64]
   files:
   - internal/webpanel/panelsrc/index.src.html
+T66:
+  status: done
+  title: Panel tabs layout covering all settings
+  story: WEB-UC02
+  rules: [WEB-R11]
+  depends_on: []
+  files:
+  - internal/webpanel/panelsrc/index.src.html
+T67:
+  status: done
+  title: Tray slimmed to quick actions with open-panel item
+  story: DSK-UC03
+  rules: [DSK-R09]
+  depends_on: [T66]
+  files:
+  - internal/tray/tray.go
+  - internal/tray/tray_systray.go
+  - internal/tray/tray_test.go
+  - main.go

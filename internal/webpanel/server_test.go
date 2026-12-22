@@ -283,3 +283,25 @@ func Test_REM_R08bFiredAtRoundTripsThroughThePanel(t *testing.T) {
 		t.Fatal("reactivation must clear fired_at")
 	}
 }
+
+func Test_WEB_R11PanelCoversEverySettingInTabs(t *testing.T) {
+	page, err := assets.ReadFile("assets/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := string(page)
+	for _, key := range []string{
+		"reminders", "focus_minutes", "volume", "frequency", "monitor",
+		"static_mode", "alerts_enabled", "idle_threshold_ms", "custom_messages_url",
+		"reminder_archive_days",
+	} {
+		if !strings.Contains(html, key) {
+			t.Errorf("panel missing setting %q", key)
+		}
+	}
+	for _, tab := range []string{"tabbtn", "tabpane", "selectTab"} {
+		if !strings.Contains(html, tab) {
+			t.Errorf("panel missing tab infrastructure %q", tab)
+		}
+	}
+}

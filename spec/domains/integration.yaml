@@ -164,8 +164,9 @@ permissions:
 rules:
   INT-R01: Application configuration is stored as validated JSON at os.UserConfigDir()/vy-eangel/config.json;
     corrupt or invalid configuration falls back to documented defaults.
-  INT-R02: The tray exposes controls to enable or disable alerts, select idle thresholds
-    of 30, 60 or 120 seconds and select sparse, normal or frequent recurrence without
+  INT-R02: Alert enablement, idle thresholds of 30, 60 or 120 seconds and sparse,
+    normal or frequent recurrence are configurable through the web panel; the tray
+    exposes only quick actions — test alert, copy reference and open panel — without
     duplicating the existing download and exit actions.
   INT-R03: The tray contains a test alert action that immediately previews the current
     alert configuration without waiting for real idle time.

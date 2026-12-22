@@ -49,7 +49,7 @@ type LocalReminder struct {
 
 func Default() Config {
 	// INT-R01
-	return Config{AlertsEnabled: true, IdleThresholdMS: 60000, Frequency: "sparse", ThemeFilter: "all", Volume: 0.5, Monitor: -1, QuietStart: "22:00", QuietEnd: "07:00", FocusMinutes: 25, BreakMinutes: 5, LongBreakMinutes: 15, WebPort: 8461}
+	return Config{AlertsEnabled: true, IdleThresholdMS: 60000, Frequency: "sparse", ThemeFilter: "all", Volume: 0.5, Monitor: -1, QuietStart: "22:00", QuietEnd: "07:00", FocusMinutes: 25, BreakMinutes: 5, LongBreakMinutes: 15, WebPort: 8461, ReminderArchiveDays: 30}
 }
 
 func Valid(c Config) bool {

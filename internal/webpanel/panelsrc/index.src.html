@@ -20,6 +20,14 @@
     </div>
   </header>
 
+  <nav class="mb-6 flex gap-1 rounded-2xl bg-white/5 p-1 ring-1 ring-white/10" id="tabbar">
+    <button data-tab="overview" class="tabbtn flex-1 rounded-xl px-3 py-2 text-sm font-medium transition">Visão geral</button>
+    <button data-tab="reminders" class="tabbtn flex-1 rounded-xl px-3 py-2 text-sm font-medium transition">Lembretes</button>
+    <button data-tab="focus" class="tabbtn flex-1 rounded-xl px-3 py-2 text-sm font-medium transition">Foco</button>
+    <button data-tab="messages" class="tabbtn flex-1 rounded-xl px-3 py-2 text-sm font-medium transition">Mensagens</button>
+    <button data-tab="settings" class="tabbtn flex-1 rounded-xl px-3 py-2 text-sm font-medium transition">Configurações</button>
+  </nav>
+
   <div id="updateBanner" class="mb-6 hidden rounded-2xl bg-gradient-to-r from-emerald-500/20 to-teal-500/20 p-5 ring-1 ring-emerald-400/30 backdrop-blur">
     <div class="flex flex-wrap items-center gap-3">
       <div class="flex-1">
@@ -44,7 +52,7 @@
 
   <div id="toast" class="pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 rounded-xl px-4 py-2 text-sm font-medium opacity-0 shadow-xl transition-all duration-300"></div>
 
-  <section class="mb-6 rounded-2xl bg-white/5 p-6 ring-1 ring-white/10 backdrop-blur">
+  <section data-pane="reminders" class="tabpane mb-6 rounded-2xl bg-white/5 p-6 ring-1 ring-white/10 backdrop-blur">
     <h2 class="mb-4 flex items-center gap-2 text-base font-semibold text-white"><span class="text-amber-400">⏰</span>Lembretes locais</h2>
     <div id="reminderList" class="mb-4 space-y-2"></div>
     <details id="archiveBox" class="mb-4 hidden rounded-xl bg-white/5 ring-1 ring-white/10">
@@ -67,7 +75,7 @@
     </div>
   </section>
 
-  <section class="mb-6 rounded-2xl bg-white/5 p-6 ring-1 ring-white/10 backdrop-blur">
+  <section data-pane="focus" class="tabpane mb-6 rounded-2xl bg-white/5 p-6 ring-1 ring-white/10 backdrop-blur">
     <h2 class="mb-4 flex items-center gap-2 text-base font-semibold text-white"><span class="text-indigo-400">🎯</span>Tempo de foco</h2>
     <div class="grid grid-cols-3 gap-3">
       <label class="block">
@@ -86,12 +94,26 @@
     <button onclick="saveFocus()" class="mt-4 rounded-lg bg-indigo-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:bg-indigo-400 active:scale-95">Salvar foco</button>
   </section>
 
-  <section class="mb-6 rounded-2xl bg-white/5 p-6 ring-1 ring-white/10 backdrop-blur">
-    <h2 class="mb-4 flex items-center gap-2 text-base font-semibold text-white"><span class="text-sky-400">⚙️</span>Geral</h2>
+  <section data-pane="settings" class="tabpane mb-6 rounded-2xl bg-white/5 p-6 ring-1 ring-white/10 backdrop-blur">
+    <h2 class="mb-4 flex items-center gap-2 text-base font-semibold text-white"><span class="text-sky-400">⚙️</span>Configurações</h2>
     <div class="space-y-4">
       <div>
         <div class="mb-1 flex justify-between text-xs font-medium text-slate-400"><span>Volume do alerta</span><span id="volVal" class="font-mono text-sky-300"></span></div>
         <input id="vol" type="range" min="0" max="100" oninput="volVal.textContent=this.value+'%'" class="w-full accent-sky-400">
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <label class="flex items-center gap-2 self-end pb-2">
+          <input id="alertsOn" type="checkbox" class="h-4 w-4 accent-sky-400">
+          <span class="text-xs font-medium text-slate-400">Alertas bíblicos ativos</span>
+        </label>
+        <label class="block">
+          <span class="mb-1 block text-xs font-medium text-slate-400">Ocioso após</span>
+          <select id="idleMs" class="w-full rounded-lg border-0 bg-white/10 px-3 py-2 text-sm text-white ring-1 ring-white/20 focus:ring-2 focus:ring-sky-400 focus:outline-none [&>option]:bg-slate-900">
+            <option value="30000">30 segundos</option>
+            <option value="60000">1 minuto</option>
+            <option value="120000">2 minutos</option>
+          </select>
+        </label>
       </div>
       <div class="grid grid-cols-2 gap-3">
         <label class="block">
@@ -115,7 +137,7 @@
     <button onclick="saveGeneral()" class="mt-4 rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-sky-500/25 transition hover:bg-sky-400 active:scale-95">Salvar geral</button>
   </section>
 
-  <section class="mb-6 rounded-2xl bg-white/5 p-6 ring-1 ring-white/10 backdrop-blur">
+  <section data-pane="messages" class="tabpane mb-6 rounded-2xl bg-white/5 p-6 ring-1 ring-white/10 backdrop-blur">
     <h2 class="mb-2 flex items-center gap-2 text-base font-semibold text-white"><span class="text-rose-400">💬</span>Mensagens personalizadas</h2>
     <p class="mb-3 text-xs leading-relaxed text-slate-400">Aponte para uma URL HTTPS servindo um JSON de mensagens — um <strong class="text-slate-300">gist raw</strong> é perfeito: crie um gist em gist.github.com com o formato do arquivo <a href="https://github.com/YotserLab/vy-eAngel/blob/master/examples/messages-example.json" target="_blank" rel="noopener" class="rounded bg-white/10 px-1 font-mono text-rose-300 underline decoration-rose-400/50 underline-offset-2 transition hover:bg-white/20">examples/messages-example.json</a>, clique em "Raw" e cole a URL aqui. As mensagens se misturam às bíblicas nos alertas. Baixado a cada 6h; conteúdo inválido é ignorado sem quebrar nada.</p>
     <div class="flex flex-wrap items-center gap-2">
@@ -124,7 +146,7 @@
     </div>
   </section>
 
-  <section class="rounded-2xl bg-white/5 p-6 ring-1 ring-white/10 backdrop-blur">
+  <section data-pane="overview" class="tabpane rounded-2xl bg-white/5 p-6 ring-1 ring-white/10 backdrop-blur">
     <h2 class="mb-4 flex items-center gap-2 text-base font-semibold text-white"><span class="text-violet-400">📅</span>Próximos eventos da agenda</h2>
     <div id="eventList" class="space-y-2"></div>
   </section>
@@ -150,6 +172,8 @@ async function load(){
  freq.value=cfg.frequency;mon.value=cfg.monitor;staticMode.checked=!!cfg.static_mode;
  custUrl.value=cfg.custom_messages_url||'';
  archDays.value=cfg.reminder_archive_days||30;
+ alertsOn.checked=cfg.alerts_enabled!==false;
+ idleMs.value=String(cfg.idle_threshold_ms||60000);
  const st=await(await fetch('/api/status')).json();
  const evs=st.upcoming_events||[];
  eventList.innerHTML=evs.length?evs.map(e=>`<div class="flex items-center gap-3 rounded-xl bg-white/5 px-4 py-2.5 ring-1 ring-white/10"><span class="font-mono text-sm font-semibold text-violet-300">${e.start}</span><span class="text-sm text-slate-300">${e.summary}</span></div>`).join(''):'<p class="text-sm text-slate-500">nenhum evento próximo — sincronize o GNOME Calendar ou adicione lembretes locais</p>';
@@ -196,7 +220,20 @@ async function downloadUpdate(){
  else toast('erro no download: '+await r.text(),false)
 }
 function saveFocus(){save({focus_minutes:+fMin.value,break_minutes:+bMin.value,long_break_minutes:+lMin.value})}
-function saveGeneral(){save({volume:+vol.value/100,frequency:freq.value,monitor:+mon.value,static_mode:staticMode.checked})}
+function saveGeneral(){save({volume:+vol.value/100,frequency:freq.value,monitor:+mon.value,static_mode:staticMode.checked,alerts_enabled:alertsOn.checked,idle_threshold_ms:+idleMs.value})}
+// WEB-R11: tab navigation keeps the page compact.
+const ACTIVE='bg-white/15 text-white shadow',IDLE='text-slate-400 hover:text-slate-200';
+function selectTab(name){
+ document.querySelectorAll('.tabpane').forEach(p=>p.classList.toggle('hidden',p.dataset.pane!==name));
+ document.querySelectorAll('.tabbtn').forEach(b=>{
+  const on=b.dataset.tab===name;
+  b.className='tabbtn flex-1 rounded-xl px-3 py-2 text-sm font-medium transition '+(on?ACTIVE:IDLE);
+ });
+ try{localStorage.setItem('vy-tab',name)}catch(e){}
+}
+document.querySelectorAll('.tabbtn').forEach(b=>b.onclick=()=>selectTab(b.dataset.tab));
+selectTab((()=>{try{return localStorage.getItem('vy-tab')}catch(e){return null}})()||'overview');
+
 load();setInterval(load,30000);
 </script>
 </body>

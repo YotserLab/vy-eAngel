@@ -64,7 +64,9 @@ rules:
     pet continues without a tray.
   DSK-R09: The tray menu contains the download and exit actions plus a clearly separated
     settings area; settings items never duplicate or replace the download and exit
-    actions.
+    actions. Configuration editable in the web panel — idle threshold, alert
+    frequency and enablement — is not duplicated in the tray; the tray keeps only
+    quick actions and an open-panel item.
   DSK-R10: While the fixed public message URL is empty, the tray download item is
     visible and disabled and no network request is made.
   DSK-R11: Selecting the tray item "Sair" requests application termination through

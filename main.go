@@ -443,26 +443,19 @@ func run(args []string) error {
 	if !opts.NoTray {
 		trayHandle, trayErr := tray.StartPlatform(requestExit, downloadMessages, tray.MessageDownloadURL != "", func(action tray.SettingsAction) {
 			switch action {
-			case tray.ActionToggleAlerts:
-				cfg.AlertsEnabled = alertSettings.ToggleEnabled()
-			case tray.ActionThreshold30:
-				cfg.IdleThresholdMS = 30000
-			case tray.ActionThreshold60:
-				cfg.IdleThresholdMS = 60000
-			case tray.ActionThreshold120:
-				cfg.IdleThresholdMS = 120000
-			case tray.ActionFrequencySparse:
-				cfg.Frequency = "sparse"
-			case tray.ActionFrequencyNormal:
-				cfg.Frequency = "normal"
-			case tray.ActionFrequencyFrequent:
-				cfg.Frequency = "frequent"
 			case tray.ActionTestAlert:
 				alertSettings.RequestPreview()
 			case tray.ActionCopyReference:
 				ref := game.AlertReference()
 				// INT-R15
 				_ = tray.CopyReference(ref, clipboard.CopyText)
+			case tray.ActionOpenPanel:
+				// DSK-R09: configuration lives in the web panel.
+				if panelURL != "" {
+					if path, err := exec.LookPath("xdg-open"); err == nil {
+						_ = exec.Command(path, panelURL).Start()
+					}
+				}
 			}
 			applyProfile()
 			_ = config.Save(configPath, cfg)
