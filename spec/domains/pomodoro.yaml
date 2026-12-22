@@ -1,0 +1,66 @@
+domain: pomodoro
+prefix: POM
+summary: Focus timekeeping of the desktop pet — pomodoro cycles, countdown timers and stopwatch — with a plaque display and completion alerts through the standard trumpet path.
+entities:
+  FocusSession:
+  - kind
+  - state
+  - remaining_seconds
+  - elapsed_seconds
+  - cycles_completed
+states:
+  FocusSession: inactive -> running -> paused -> running; running -> finished -> inactive
+permissions:
+  user:
+  - start_session
+  - pause_resume_session
+  - stop_session
+rules:
+  POM-R01: Starting a pomodoro begins a focus countdown with the configured focus duration, 25 minutes by default; when the focus countdown finishes a break is offered but never started automatically.
+  POM-R02:
+    summary: An active focus session shows a small plaque near the pet with the remaining or elapsed time
+    parts:
+      POM-R02a: The plaque displays minutes and seconds in mm:ss format, updated at most once per second, rendered procedurally like the rest of the pet.
+      POM-R02b: Clicking the plaque toggles pause and resume of the session; while paused the countdown is frozen.
+      POM-R02c: The plaque is only visible while a session is active and hidden otherwise.
+  POM-R03: When a countdown finishes, the standard trumpet alert path presents a completion message instead of a biblical verse, using the configured alert audio; the message states whether focus or break time ended.
+  POM-R04:
+    summary: Pomodoro cycles are counted and long breaks follow the classic rhythm without forcing the user
+    parts:
+      POM-R04a: Completed focus countdowns increment the cycle count of the session sequence.
+      POM-R04b: After every fourth completed focus countdown the offered break uses the configured long break duration, 15 minutes by default.
+      POM-R04c: After a break ends the user decides through the menu whether to start the next focus countdown or stop the sequence; nothing restarts automatically.
+  POM-R05: Timer presets of 5, 10, 15 and 30 minutes start a single countdown unrelated to pomodoro cycles, ending with the completion alert.
+  POM-R06: The stopwatch counts elapsed time upward in mm:ss without any completion alert until the user stops it.
+  POM-R07: At most one focus session is active at a time; starting any session while another is active ends the previous one silently, without a completion alert.
+  POM-R08: Focus, break and long break durations are configurable in the application configuration file; invalid or absent values fall back to the defaults of 25, 5 and 15 minutes.
+  POM-R09: Focus sessions do not persist across application restarts; quitting the application discards any active session.
+use_cases:
+  POM-UC01:
+    priority: P1
+    story: User runs a pomodoro cycle with completion alerts
+    rules: [POM-R01, POM-R02, POM-R02a, POM-R02c, POM-R03, POM-R04, POM-R04a, POM-R04b, POM-R04c]
+    acceptance:
+      - "Given no session is active, when the user starts a pomodoro, then a 25 minute focus countdown appears on the plaque"
+      - "Given the focus countdown reaches zero, when the completion fires, then the trumpet alert announces the end of focus instead of a verse"
+      - "Given four focus countdowns completed, when the next break is offered, then it uses the 15 minute long break duration"
+      - "Given a break ended, when the user does nothing, then no new countdown starts automatically"
+  POM-UC02:
+    priority: P1
+    story: User pauses and resumes the session through the plaque
+    rules: [POM-R02b, POM-R07, POM-R09]
+    acceptance:
+      - "Given a running session, when the user clicks the plaque, then the countdown freezes until the next click"
+      - "Given a running pomodoro, when the user starts a timer preset, then the pomodoro ends silently and the timer runs"
+  POM-UC03:
+    priority: P2
+    story: User runs timer presets and the stopwatch
+    rules: [POM-R05, POM-R06]
+    acceptance:
+      - "Given no session is active, when the user picks the 10 minute timer preset, then a 10 minute countdown runs and alerts at zero"
+      - "Given the stopwatch is running, when minutes pass, then the plaque counts upward and no completion alert ever fires"
+edge_cases:
+  - "Pause exactly at the countdown boundary -> POM-R02b"
+  - "Starting a session while one is already active -> POM-R07"
+  - "Invalid durations in the configuration file -> POM-R08"
+  - "Application exits mid-session -> POM-R09"

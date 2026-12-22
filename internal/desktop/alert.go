@@ -245,6 +245,18 @@ func (s *AlertScheduler) show(now time.Time, library messages.Library) {
 	s.nextAt = time.Time{}
 }
 
+// POM-R03: focus session completions present a custom message instead of a
+// biblical verse, through the same visibility rules as any alert.
+func (s *AlertScheduler) ShowCompletion(text string) {
+	now := s.now()
+	s.message = messages.Message{ID: "focus-completion", Text: text, Reference: ""}
+	s.started = true
+	s.previewing = true
+	s.visible = true
+	s.visibleUntil = now.Add(AlertVisibleDuration)
+	s.nextAt = time.Time{}
+}
+
 func (s *AlertScheduler) state(now time.Time) AlertState {
 	pageText := s.message.Text
 	pageIndex := 0
@@ -272,6 +284,13 @@ type AlertController struct {
 
 func NewAlertController(poller *IdlePoller, scheduler *AlertScheduler, library *messages.LibrarySet) *AlertController {
 	return &AlertController{poller: poller, scheduler: scheduler, library: library}
+}
+
+// POM-R03
+func (c *AlertController) ShowCompletion(text string) {
+	if c != nil && c.scheduler != nil {
+		c.scheduler.ShowCompletion(text)
+	}
 }
 
 func (c *AlertController) Update() AlertState {

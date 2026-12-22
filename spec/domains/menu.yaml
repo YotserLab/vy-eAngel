@@ -26,7 +26,8 @@ rules:
       MNU-R02b: Menu items are navigable with up and down arrow keys plus Enter to activate, and the focused item is visually highlighted.
       MNU-R02c: Pressing Escape, clicking outside the menu or selecting an item closes the menu.
       MNU-R02d: While the menu is open, autonomous pet physics pauses and resumes when the menu closes.
-  MNU-R03: "The context menu contains exactly these actions in the first increment: test alert now, copy last reference, pause alerts for 30 minutes, pet the angel, about and exit; exit uses the same shutdown path as Ctrl plus right mouse button."
+  MNU-R03: "The context menu contains exactly these top level actions: test alert now, copy last reference, pause alerts for 30 minutes, focus time, pet the angel, about and exit; exit uses the same shutdown path as Ctrl plus right mouse button."
+  MNU-R09: The focus time item opens a drill-in submenu replacing the menu items with a back item followed by pomodoro, timer presets and stopwatch actions; when a session is active a stop action is present and the submenu is navigable by mouse and keyboard exactly like the top level menu.
   MNU-R04: Selecting test alert now immediately shows a random eligible message through the standard alert path regardless of idle time, and the normal idle schedule resumes afterwards.
   MNU-R05:
     summary: Alert vigilance can be paused for a bounded period

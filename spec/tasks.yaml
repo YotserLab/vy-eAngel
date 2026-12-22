@@ -611,3 +611,34 @@ T45:
   - internal/pet/menu.go
   - internal/pet/scene.go
   - internal/pet/scene_test.go
+T46:
+  status: done
+  title: Focus session engine and plaque rendering
+  story: POM-UC01
+  rules: [POM-R01, POM-R02, POM-R02a, POM-R02b, POM-R02c, POM-R07, POM-R08, POM-R09]
+  depends_on: [T43]
+  files:
+  - internal/pet/focus.go
+  - internal/pet/focus_test.go
+  - internal/pet/game.go
+  - internal/config/config.go
+T47:
+  status: done
+  title: Completion alerts cycles and stopwatch presets
+  story: POM-UC02
+  rules: [POM-R03, POM-R04, POM-R04a, POM-R04b, POM-R04c, POM-R05, POM-R06]
+  depends_on: [T46]
+  files:
+  - internal/pet/focus.go
+  - internal/pet/game.go
+  - internal/desktop/alert.go
+T48:
+  status: done
+  title: Focus submenu wiring in the context menu
+  story: POM-UC03
+  rules: [MNU-R03, MNU-R09]
+  depends_on: [T47]
+  files:
+  - internal/pet/menu.go
+  - internal/pet/game.go
+  - main.go

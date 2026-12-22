@@ -239,3 +239,25 @@ func Test_MNU_R04MenuTestAlertImmediateRegardlessOfIdle(t *testing.T) {
 		t.Fatal("menu test alert should appear immediately regardless of idle time")
 	}
 }
+
+func Test_POM_R03CompletionAlertShowsCustomMessageNotVerse(t *testing.T) {
+	nowValue := time.Unix(1000, 0)
+	scheduler := NewAlertScheduler(alertRandom{}, func() time.Time { return nowValue })
+	scheduler.ShowCompletion("Fim do foco — hora da pausa.")
+	state := scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 0}, alertTestLibrary())
+	if !state.Visible {
+		t.Fatal("completion alert should be visible regardless of idle time")
+	}
+	if state.Message.Text != "Fim do foco — hora da pausa." {
+		t.Fatalf("message = %q, want completion text", state.Message.Text)
+	}
+	if state.Message.Reference != "" {
+		t.Fatal("completion alerts carry no biblical reference")
+	}
+	// standard visibility duration applies (DSK-R04 path)
+	nowValue = nowValue.Add(AlertVisibleDuration + time.Second)
+	state = scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 0}, alertTestLibrary())
+	if state.Visible {
+		t.Fatal("completion alert should hide after the standard duration")
+	}
+}

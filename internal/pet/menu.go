@@ -10,8 +10,7 @@ import (
 
 // MNU-R02 dimensions: the menu reuses the window-resize pipeline like alerts.
 const (
-	MenuCanvasWidth  = 200
-	MenuCanvasHeight = 178
+	MenuCanvasWidth = 200
 	menuRowHeight    = 22
 	menuRowGap       = 2
 	menuPaddingX     = 10
@@ -28,6 +27,16 @@ const (
 	MenuActionPet
 	MenuActionAbout
 	MenuActionExit
+	MenuActionFocusSubmenu
+	MenuActionBack
+	MenuActionPomodoro
+	MenuActionBreak
+	MenuActionTimer5
+	MenuActionTimer10
+	MenuActionTimer15
+	MenuActionTimer30
+	MenuActionStopwatch
+	MenuActionStopFocus
 )
 
 type MenuItem struct {
@@ -35,20 +44,58 @@ type MenuItem struct {
 	Action MenuAction
 }
 
-// MNU-R03: exactly these actions in this order for the first increment.
+// MNU-R03: exactly these top level actions in this order.
 func DefaultMenuItems() []MenuItem {
 	return []MenuItem{
 		{Label: "Testar alerta agora", Action: MenuActionTestAlert},
 		{Label: "Copiar referencia", Action: MenuActionCopyReference},
 		{Label: "Pausar por 30 min", Action: MenuActionPause30},
+		{Label: "Tempo de foco", Action: MenuActionFocusSubmenu},
 		{Label: "Abraçar", Action: MenuActionPet},
 		{Label: "Sobre", Action: MenuActionAbout},
 		{Label: "Sair", Action: MenuActionExit},
 	}
 }
 
+// MNU-R09: the focus submenu drills in with a back item first; a stop action
+// appears only while a session is active.
+func FocusSubmenuItems(focusMinutes, breakMinutes int, sessionActive bool) []MenuItem {
+	items := []MenuItem{
+		{Label: "Voltar", Action: MenuActionBack},
+		{Label: formatMinutes("Pomodoro", focusMinutes), Action: MenuActionPomodoro},
+		{Label: formatMinutes("Pausa", breakMinutes), Action: MenuActionBreak},
+		{Label: "Timer 5 min", Action: MenuActionTimer5},
+		{Label: "Timer 10 min", Action: MenuActionTimer10},
+		{Label: "Timer 15 min", Action: MenuActionTimer15},
+		{Label: "Timer 30 min", Action: MenuActionTimer30},
+		{Label: "Cronometro", Action: MenuActionStopwatch},
+	}
+	if sessionActive {
+		items = append(items, MenuItem{Label: "Parar sessao", Action: MenuActionStopFocus})
+	}
+	return items
+}
+
+func formatMinutes(label string, minutes int) string {
+	return label + " " + itoa(minutes) + " min"
+}
+
+func itoa(v int) string {
+	if v == 0 {
+		return "0"
+	}
+	digits := ""
+	for v > 0 {
+		digits = string(rune('0'+v%10)) + digits
+		v /= 10
+	}
+	return digits
+}
+
 type ContextMenu struct {
 	items        []MenuItem
+	stack        [][]MenuItem
+	submenuItems []MenuItem
 	open         bool
 	focus        int
 	feedback     string
@@ -66,6 +113,10 @@ func (m *ContextMenu) Toggle() {
 	if m.open {
 		m.focus = 0
 		m.feedback = ""
+		for len(m.stack) > 0 {
+			m.items = m.stack[len(m.stack)-1]
+			m.stack = m.stack[:len(m.stack)-1]
+		}
 	}
 }
 
@@ -85,14 +136,37 @@ func (m *ContextMenu) Move(delta int) {
 }
 
 // Activate returns the focused action; MNU-R02c: selecting closes the menu.
+// MNU-R09: drill-in and back are navigation actions — the menu stays open.
 func (m *ContextMenu) Activate() MenuAction {
 	if !m.open || len(m.items) == 0 {
 		return MenuActionNone
 	}
 	action := m.items[m.focus].Action
+	switch action {
+	case MenuActionFocusSubmenu:
+		if len(m.submenuItems) > 0 {
+			m.stack = append(m.stack, m.items)
+			m.items = m.submenuItems
+			m.focus = 0
+		}
+		return MenuActionNone
+	case MenuActionBack:
+		if len(m.stack) > 0 {
+			m.items = m.stack[len(m.stack)-1]
+			m.stack = m.stack[:len(m.stack)-1]
+			m.focus = 0
+		}
+		return MenuActionNone
+	}
 	m.Close()
 	return action
 }
+
+// SetFocusSubmenu installs the dynamic focus submenu items (MNU-R09).
+func (m *ContextMenu) SetFocusSubmenu(items []MenuItem) { m.submenuItems = items }
+
+// InSubmenu reports whether the menu is showing a drill-in level.
+func (m *ContextMenu) InSubmenu() bool { return len(m.stack) > 0 }
 
 // SetFeedback shows a transient non-fatal message inside the menu (MNU-R06).
 func (m *ContextMenu) SetFeedback(message string) {
@@ -108,6 +182,15 @@ func (m *ContextMenu) Feedback() string {
 }
 
 func (m *ContextMenu) Tick() { m.tick++ }
+
+// MenuHeight computes the canvas height for a given item count, keeping
+// room for the title and the feedback line.
+func MenuHeight(itemCount int) int {
+	return menuPaddingTop + itemCount*(menuRowHeight+menuRowGap) + 20
+}
+
+// Height returns the canvas height for the current menu level.
+func (m *ContextMenu) Height() int { return MenuHeight(len(m.items)) }
 
 // RowBounds returns the rectangle of item i in canvas coordinates.
 func RowBounds(i int) (x, y, w, h float32) {
@@ -143,8 +226,8 @@ func DrawMenu(dst *ebiten.Image, m *ContextMenu) {
 	fg := color.RGBA{R: 238, G: 242, B: 252, A: 255}
 	titleColor := color.RGBA{R: 255, G: 218, B: 92, A: 255}
 
-	vector.DrawFilledRect(dst, 0, 0, MenuCanvasWidth, MenuCanvasHeight, panel, false)
-	vector.StrokeRect(dst, 1, 1, MenuCanvasWidth-2, MenuCanvasHeight-2, 1, highlight, false)
+	vector.DrawFilledRect(dst, 0, 0, MenuCanvasWidth, float32(m.Height()), panel, false)
+	vector.StrokeRect(dst, 1, 1, MenuCanvasWidth-2, float32(m.Height())-2, 1, highlight, false)
 
 	face := alertTextFace(8)
 	titleFace := alertTextFace(9)
@@ -170,7 +253,7 @@ func DrawMenu(dst *ebiten.Image, m *ContextMenu) {
 
 	if feedback := m.Feedback(); feedback != "" {
 		fbOp := &text.DrawOptions{}
-		fbOp.GeoM.Translate(menuPaddingX, MenuCanvasHeight-14)
+		fbOp.GeoM.Translate(menuPaddingX, float64(m.Height())-14)
 		fbOp.ColorScale.ScaleWithColor(titleColor)
 		text.Draw(dst, feedback, alertTextFace(6.5), fbOp)
 	}

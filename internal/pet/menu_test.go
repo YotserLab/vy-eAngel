@@ -53,10 +53,10 @@ func TestMenuToggleOpensAndClosesWithoutExiting(t *testing.T) {
 func TestMenuHasExactlyTheSpecifiedActions(t *testing.T) {
 	// MNU-R03
 	items := DefaultMenuItems()
-	if len(items) != 6 {
-		t.Fatalf("menu has %d items, want 6", len(items))
+	if len(items) != 7 {
+		t.Fatalf("menu has %d items, want 7", len(items))
 	}
-	want := []MenuAction{MenuActionTestAlert, MenuActionCopyReference, MenuActionPause30, MenuActionPet, MenuActionAbout, MenuActionExit}
+	want := []MenuAction{MenuActionTestAlert, MenuActionCopyReference, MenuActionPause30, MenuActionFocusSubmenu, MenuActionPet, MenuActionAbout, MenuActionExit}
 	for i, w := range want {
 		if items[i].Action != w {
 			t.Errorf("item %d action = %v, want %v", i, items[i].Action, w)
@@ -72,7 +72,7 @@ func TestMenuNavigationWrapsAround(t *testing.T) {
 		t.Fatal("focus starts at first item")
 	}
 	m.Move(-1)
-	if m.FocusIndex() != 5 {
+	if m.FocusIndex() != 6 {
 		t.Fatalf("moving up from first wraps to last, got %d", m.FocusIndex())
 	}
 	m.Move(1)
@@ -89,7 +89,7 @@ func TestMenuActivateReturnsActionAndCloses(t *testing.T) {
 	// MNU-R02c
 	m := newTestMenu()
 	m.Toggle()
-	m.Move(3)
+	m.Move(4)
 	action := m.Activate()
 	if action != MenuActionPet {
 		t.Fatalf("action = %v, want MenuActionPet", action)
@@ -131,5 +131,67 @@ func TestMenuFeedbackExpires(t *testing.T) {
 	}
 	if m.Feedback() != "" {
 		t.Fatal("feedback must expire after its bounded duration")
+	}
+}
+
+func Test_MNU_R09FocusSubmenuDrillsInAndBack(t *testing.T) {
+	m := newTestMenu()
+	m.SetFocusSubmenu(FocusSubmenuItems(25, 5, false))
+	m.Toggle()
+	// navigate to "Tempo de foco" (index 3) and activate
+	m.Move(3)
+	action := m.Activate()
+	if action != MenuActionNone {
+		t.Fatal("drill-in is a navigation action, not a dispatched one")
+	}
+	if !m.IsOpen() {
+		t.Fatal("menu must stay open when drilling in")
+	}
+	if !m.InSubmenu() {
+		t.Fatal("menu should report being in a submenu")
+	}
+	if m.items[0].Action != MenuActionBack {
+		t.Fatal("submenu first item must be back")
+	}
+	// activate back
+	m.focus = 0
+	m.Activate()
+	if m.InSubmenu() {
+		t.Fatal("back should return to the top level")
+	}
+	if m.items[3].Action != MenuActionFocusSubmenu {
+		t.Fatal("top level items should be restored after back")
+	}
+}
+
+func Test_MNU_R09StopActionOnlyWhenSessionActive(t *testing.T) {
+	inactive := FocusSubmenuItems(25, 5, false)
+	for _, item := range inactive {
+		if item.Action == MenuActionStopFocus {
+			t.Fatal("stop action must not appear without an active session")
+		}
+	}
+	active := FocusSubmenuItems(25, 5, true)
+	found := false
+	for _, item := range active {
+		if item.Action == MenuActionStopFocus {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("stop action must appear while a session is active")
+	}
+}
+
+func Test_MNU_R03TopLevelItemsExactlyAsSpecified(t *testing.T) {
+	labels := []string{}
+	for _, item := range DefaultMenuItems() {
+		labels = append(labels, item.Label)
+	}
+	if len(labels) != 7 {
+		t.Fatalf("top level has %d items, want 7", len(labels))
+	}
+	if labels[3] != "Tempo de foco" {
+		t.Fatalf("fourth item = %q, want focus time", labels[3])
 	}
 }

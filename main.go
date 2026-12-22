@@ -147,8 +147,28 @@ func run(args []string) error {
 		case pet.MenuActionAbout:
 			// MNU-R08
 			game.ShowAbout([]string{"vy-eAngel", "v" + version, "github.com/YotserLab/vy-eAngel"})
+		case pet.MenuActionPomodoro:
+			// POM-R01
+			game.Focus().StartPomodoro(cfg.FocusMinutes)
+		case pet.MenuActionBreak:
+			// POM-R04c: breaks start only by explicit user choice.
+			game.Focus().StartBreak(game.Focus().SuggestedBreakMinutes(cfg.BreakMinutes, cfg.LongBreakMinutes))
+		case pet.MenuActionTimer5:
+			game.Focus().StartTimer(5)
+		case pet.MenuActionTimer10:
+			game.Focus().StartTimer(10)
+		case pet.MenuActionTimer15:
+			game.Focus().StartTimer(15)
+		case pet.MenuActionTimer30:
+			game.Focus().StartTimer(30)
+		case pet.MenuActionStopwatch:
+			// POM-R06
+			game.Focus().StartStopwatch()
+		case pet.MenuActionStopFocus:
+			game.Focus().Stop()
 		}
 	})
+	game.SetFocusDurations(cfg.FocusMinutes, cfg.BreakMinutes, cfg.LongBreakMinutes)
 
 	// DSK-R08
 	// DSK-R10

@@ -121,6 +121,10 @@ type Game struct {
 	menuHandler func(MenuAction)
 	affectionEnd int
 	aboutLines   []string
+	focus        *FocusController
+	focusMinutes int
+	breakMinutes int
+	longBreakMinutes int
 	keys        keyProvider
 	rightHeld   bool
 	keyHeld     map[ebiten.Key]bool
@@ -166,6 +170,20 @@ func (g *Game) SetMonitorIndex(index int) { g.monitor = ebitenMonitor{index: ind
 
 func (g *Game) SetMenuHandler(handler func(MenuAction)) { g.menuHandler = handler }
 func (g *Game) Menu() *ContextMenu                      { return g.menu }
+
+// SetFocusDurations configures pomodoro durations from the app config (POM-R08).
+func (g *Game) SetFocusDurations(focus, breakM, longBreak int) {
+	g.focusMinutes = focus
+	g.breakMinutes = breakM
+	g.longBreakMinutes = longBreak
+}
+
+func (g *Game) Focus() *FocusController {
+	if g.focus == nil {
+		g.focus = NewFocusController()
+	}
+	return g.focus
+}
 
 // MNU-R07: affection is bounded — it ends after at most 180 updates and the
 // previous behavior resumes untouched, since the model state never changes.
@@ -214,7 +232,7 @@ func (g *Game) applyCanvasSize() {
 		width, height = AlertDisplayWidth, AlertDisplayHeight
 	}
 	if g.menu != nil && g.menu.IsOpen() {
-		width, height = MenuCanvasWidth, MenuCanvasHeight
+		width, height = MenuCanvasWidth, g.menu.Height()
 	}
 	if g.resizer != nil {
 		g.resizer.SetWindowSize(width, height)
@@ -287,6 +305,15 @@ func (g *Game) Update() error {
 	rightPressed := input.IsMouseButtonPressed(ebiten.MouseButtonRight) && !input.IsControlPressed()
 	if rightPressed && !g.rightHeld && g.menu != nil {
 		g.menu.Toggle()
+		// MNU-R09: submenu items reflect live session state at open time.
+		if g.menu.IsOpen() {
+			breakM := g.breakMinutes
+			if g.focus != nil {
+				breakM = g.focus.SuggestedBreakMinutes(g.breakMinutes, g.longBreakMinutes)
+			}
+			active := g.focus != nil && g.focus.Active()
+			g.menu.SetFocusSubmenu(FocusSubmenuItems(g.focusMinutes, breakM, active))
+		}
 		g.applyCanvasSize()
 	}
 	g.rightHeld = input.IsMouseButtonPressed(ebiten.MouseButtonRight)
@@ -333,6 +360,11 @@ func (g *Game) Update() error {
 
 	if input.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
 		cx, cy := input.CursorPosition()
+		// POM-R02b: clicking the plaque toggles pause instead of dragging.
+		if !g.dragging && g.focus != nil && g.focus.Active() && !g.alert.Visible && PlaqueContains(cx, cy) {
+			g.focus.TogglePause()
+			return nil
+		}
 		if !g.dragging {
 			g.dragging = true
 			g.pressTick = g.model.tick
@@ -377,6 +409,14 @@ func (g *Game) Update() error {
 	if g.affectionEnd != 0 && g.model.tick >= g.affectionEnd {
 		g.affectionEnd = 0
 	}
+	// POM-R02a: focus sessions advance with the game loop.
+	if g.focus != nil {
+		// POM-R03: countdown completions fire the trumpet alert with a
+		// completion message instead of a verse.
+		if g.focus.Tick() && g.alerts != nil {
+			g.alerts.ShowCompletion(CompletionText(g.focus.Kind()))
+		}
+	}
 	g.model.Update()
 	syncWindowPosition(g.model, g.positioner)
 	return nil
@@ -402,6 +442,10 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		DrawAlertMessageScaled(screen, g.alert.PageText, g.alert.Message.Reference, AlertRenderScale)
 	} else {
 		DrawScene(screen, scene)
+		// POM-R02c: the plaque only appears while a session is active.
+		if g.focus != nil && g.focus.Active() {
+			DrawPlaque(screen, g.focus.Display(), g.focus.Paused())
+		}
 	}
 	DrawMenu(screen, g.menu)
 	// MNU-R08: about panel drawn above everything else.
@@ -412,7 +456,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 
 func (g *Game) Layout(outsideWidth, outsideHeight int) (int, int) {
 	if g.menu != nil && g.menu.IsOpen() {
-		return MenuCanvasWidth, MenuCanvasHeight
+		return MenuCanvasWidth, g.menu.Height()
 	}
 	// DSK-R03
 	if g.alert.Visible {

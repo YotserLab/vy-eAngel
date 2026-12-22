@@ -1,0 +1,33 @@
+# Change to an existing spec. The domains stay the source of truth (current state);
+# this file records the delta. Removed rule IDs are never reused.
+feature: 016-pomodoro-timer
+status: done               # draft | approved | done
+summary: Pomodoro cycles, countdown timer presets and stopwatch driven from the pet context menu, with a procedural plaque display, click-to-pause and completion alerts through the standard trumpet path.
+adds:
+- POM-R01
+- POM-R02
+- POM-R02a
+- POM-R02b
+- POM-R02c
+- POM-R03
+- POM-R04
+- POM-R04a
+- POM-R04b
+- POM-R04c
+- POM-R05
+- POM-R06
+- POM-R07
+- POM-R08
+- POM-R09
+- MNU-R09
+changes:
+- MNU-R03
+removes: []                 # rule IDs deleted from domains/
+use_cases:
+- POM-UC01
+- POM-UC02
+- POM-UC03
+tasks:
+- T46
+- T47
+- T48

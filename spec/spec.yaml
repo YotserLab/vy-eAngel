@@ -17,6 +17,7 @@ scope:
 - Chrome and Firefox browser extension overlay companion
 - readability-style automatic page extraction with local summaries and browser TTS
 - optional user-configured AI summaries and takeaways using external provider APIs
+- pomodoro cycles countdown timers and stopwatch with plaque display and completion alerts
 out_of_scope:
 - external sprite packs
 - user accounts or multiplayer
@@ -39,6 +40,7 @@ domains:
 - browser
 - tts
 - menu
+- pomodoro
 non_functional:
   NF01: The application targets the Ebitengine default update cadence of 60 updates
     per second.

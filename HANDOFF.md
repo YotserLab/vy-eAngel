@@ -2,6 +2,8 @@
 
 ## Current state
 
+Feature 016 pomodoro-timer implemented (T46-T48 done, all gates passing): pomodoro cycles (25/5 default, long break 15min every 4th cycle), timer presets 5/10/15/30min and stopwatch, driven from the "Tempo de foco" drill-in submenu in the context menu. Procedural plaque near the pet shows mm:ss, click toggles pause. Completion fires the standard trumpet alert with focus messages instead of verses; nothing restarts automatically. Durations configurable via config file focus_minutes/break_minutes/long_break_minutes with per-field default fallback.
+
 Feature 015 pet-context-menu implemented (T43-T45 done, all gates passing): in-window procedural context menu toggled by plain right-click (Ctrl+RMB still direct exit), 6 actions (test alert, copy reference with non-fatal feedback, 30min vigilance pause with auto-expiry, pet/affection overlay animation bounded at 180 updates, about panel with version+repo, exit), keyboard navigable, physics paused while open. Alert readability rework: alert mode displays at 1.8x scale (468x360 window) with vector-crisp scaling and final-size font rasterization; balloon extended, 96-char pages, reference anchored below text.
 
 vy-eAngel is a Go desktop pet using Ebitengine v2.10.7. The chibi vector visual, biblical idle alerts, Linux tray integration, manual message-sync architecture, enhancement roadmap, diagnostic flags and intentional-exit shortcut are implemented through T28. Feature 012, the browser AI companion extension, is implemented in `webextension/` (T29-T36 done, all vy-spec gates passing).

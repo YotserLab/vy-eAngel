@@ -18,11 +18,14 @@ type Config struct {
 	QuietEnabled    bool    `json:"quiet_enabled"`
 	QuietStart      string  `json:"quiet_start"`
 	QuietEnd        string  `json:"quiet_end"`
+	FocusMinutes    int     `json:"focus_minutes"`
+	BreakMinutes    int     `json:"break_minutes"`
+	LongBreakMinutes int    `json:"long_break_minutes"`
 }
 
 func Default() Config {
 	// INT-R01
-	return Config{AlertsEnabled: true, IdleThresholdMS: 60000, Frequency: "sparse", ThemeFilter: "all", Volume: 0.5, Monitor: -1, QuietStart: "22:00", QuietEnd: "07:00"}
+	return Config{AlertsEnabled: true, IdleThresholdMS: 60000, Frequency: "sparse", ThemeFilter: "all", Volume: 0.5, Monitor: -1, QuietStart: "22:00", QuietEnd: "07:00", FocusMinutes: 25, BreakMinutes: 5, LongBreakMinutes: 15}
 }
 
 func Valid(c Config) bool {
@@ -56,6 +59,17 @@ func Load(path string) Config {
 	// INT-R01
 	if json.Unmarshal(data, &c) != nil || !Valid(c) {
 		return Default()
+	}
+	defaults := Default()
+	// POM-R08: invalid or absent focus durations fall back to the defaults.
+	if c.FocusMinutes < 1 || c.FocusMinutes > 180 {
+		c.FocusMinutes = defaults.FocusMinutes
+	}
+	if c.BreakMinutes < 1 || c.BreakMinutes > 60 {
+		c.BreakMinutes = defaults.BreakMinutes
+	}
+	if c.LongBreakMinutes < 1 || c.LongBreakMinutes > 120 {
+		c.LongBreakMinutes = defaults.LongBreakMinutes
 	}
 	return c
 }
