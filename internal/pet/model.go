@@ -1,6 +1,7 @@
 package pet
 
 import (
+	"github.com/yotserlab/vy-eangel/internal/desktop"
 	"math"
 	"math/rand"
 	"time"
@@ -30,6 +31,7 @@ type Model struct {
 	stateTick     int
 	screenW       int
 	screenH       int
+	monitors      []desktop.MonitorRect
 	flightBaseY   float64
 	walkDuration  int
 	sleepDuration int
@@ -207,7 +209,50 @@ func (m *Model) cruisingY() float64 {
 	return cruising
 }
 
+// SetMonitors installs the virtual desktop layout (MON-R01). A single
+// rectangle reproduces legacy single-monitor physics exactly (MON-R05).
+func (m *Model) SetMonitors(rects []desktop.MonitorRect) {
+	m.monitors = rects
+}
+
+func (m *Model) centerX() float64 { return m.x + WindowWidth/2 }
+
+// MON-R04: drags are never edge-clamped — after release the physics resume
+// in whichever monitor contains the horizontal center (currentRect).
+// MON-R02c: the rect containing the angel horizontal center, or the nearest
+// one when crossing a gap — vertical clamping follows that monitor.
+func (m *Model) currentRect() (desktop.MonitorRect, bool) {
+	if len(m.monitors) == 0 {
+		return desktop.MonitorRect{X: 0, Y: 0, W: m.screenW, H: m.screenH}, false
+	}
+	cx := m.centerX()
+	for _, r := range m.monitors {
+		if r.ContainsX(cx) {
+			return r, true
+		}
+	}
+	// nearest rect by horizontal distance — used mid-gap while crossing
+	best := m.monitors[0]
+	bestDist := 1e18
+	for _, r := range m.monitors {
+		d := math.Abs(float64(r.X+r.W/2) - cx)
+		if d < bestDist {
+			bestDist = d
+			best = r
+		}
+	}
+	return best, false
+}
+
 func (m *Model) floorY() float64 {
+	if len(m.monitors) > 0 {
+		r, _ := m.currentRect()
+		floor := float64(r.Y+r.H) - WindowHeight
+		if floor < float64(r.Y) {
+			return float64(r.Y)
+		}
+		return floor
+	}
 	floor := float64(m.screenH - WindowHeight)
 	if floor < 0 {
 		return 0
@@ -297,6 +342,32 @@ func (m *Model) enterFlying() {
 }
 
 func (m *Model) clampHorizontal() {
+	// MON-R02: cross-monitor travel happens only in multi-monitor layouts.
+	// MON-R02a/MON-R02b: with multiple monitors the angel continues into an
+	// adjacent monitor when one covers its position beyond the edge, and
+	// bounces only where no monitor exists.
+	if len(m.monitors) > 1 {
+		cx := m.centerX()
+		covered := false
+		for _, r := range m.monitors {
+			if r.ContainsX(cx) && r.OverlapsY(m.y+WindowHeight/2) {
+				covered = true
+				break
+			}
+		}
+		if !covered {
+			// step back inside the nearest monitor and reverse direction
+			r, _ := m.currentRect()
+			if cx < float64(r.X) {
+				m.x = float64(r.X) + 1
+				m.vx = math.Abs(m.vx)
+			} else {
+				m.x = float64(r.X+r.W) - WindowWidth - 1
+				m.vx = -math.Abs(m.vx)
+			}
+		}
+		return
+	}
 	maxX := float64(m.screenW - WindowWidth)
 	if maxX < 0 {
 		maxX = 0

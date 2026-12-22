@@ -86,6 +86,8 @@ func (ebitenWindowResizer) SetWindowSize(width, height int) {
 	ebiten.SetWindowSize(width, height)
 }
 
+// syncWindowPosition writes absolute virtual desktop coordinates (MON-R03),
+// so crossing monitor edges is continuous — no teleporting or flicker.
 func syncWindowPosition(m *Model, positioner WindowPositioner) {
 	// PET-R12
 	positioner.SetWindowPosition(int(m.x), int(m.y))
@@ -125,6 +127,8 @@ type Game struct {
 	focusMinutes int
 	breakMinutes int
 	longBreakMinutes int
+	monitorDetector func() ([]desktop.MonitorRect, error)
+	lastMonitorRefresh int
 	keys        keyProvider
 	rightHeld   bool
 	keyHeld     map[ebiten.Key]bool
@@ -191,6 +195,25 @@ func (g *Game) SetFocusDurations(focus, breakM, longBreak int) {
 	g.focusMinutes = focus
 	g.breakMinutes = breakM
 	g.longBreakMinutes = longBreak
+}
+
+// SetMonitorDetector installs the layout detection hook (MON-R01).
+func (g *Game) SetMonitorDetector(detector func() ([]desktop.MonitorRect, error)) {
+	g.monitorDetector = detector
+}
+
+// refreshMonitorLayout re-detects at most once every 1800 updates (~30s).
+func (g *Game) refreshMonitorLayout() {
+	if g.monitorDetector == nil {
+		return
+	}
+	if g.model.tick-g.lastMonitorRefresh < 1800 && g.lastMonitorRefresh != 0 {
+		return
+	}
+	g.lastMonitorRefresh = g.model.tick
+	if rects, err := g.monitorDetector(); err == nil && len(rects) > 0 {
+		g.model.SetMonitors(rects)
+	}
 }
 
 func (g *Game) Focus() *FocusController {
@@ -278,6 +301,7 @@ func (g *Game) dispatchMenuAction(action MenuAction) {
 }
 
 func (g *Game) Update() error {
+	g.refreshMonitorLayout()
 	g.syncScreenSize()
 	if g.alerts != nil {
 		g.setAlertState(g.alerts.Update())

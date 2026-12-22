@@ -642,3 +642,23 @@ T48:
   - internal/pet/menu.go
   - internal/pet/game.go
   - main.go
+T49:
+  status: done
+  title: Monitor layout detection through Mutter DisplayConfig
+  story: MON-UC01
+  rules: [MON-R01, MON-R05]
+  depends_on: [T43]
+  files:
+  - internal/desktop/monitors.go
+  - internal/desktop/monitors_test.go
+T50:
+  status: done
+  title: Virtual desktop physics with cross-monitor travel
+  story: MON-UC02
+  rules: [MON-R02, MON-R02a, MON-R02b, MON-R02c, MON-R03, MON-R04]
+  depends_on: [T49]
+  files:
+  - internal/pet/model.go
+  - internal/pet/game.go
+  - internal/desktop/monitors.go
+  - main.go

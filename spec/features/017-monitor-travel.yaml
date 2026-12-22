@@ -1,0 +1,22 @@
+# Change to an existing spec. The domains stay the source of truth (current state);
+# this file records the delta. Removed rule IDs are never reused.
+feature: 017-monitor-travel
+status: done               # draft | approved | done
+summary: Automatic multi-monitor travel — the angel crosses adjacent screen edges during autonomous movement using a virtual desktop geometry detected through the Mutter DisplayConfig API, degrading to single-monitor physics when detection is unavailable.
+adds:
+- MON-R01
+- MON-R02
+- MON-R02a
+- MON-R02b
+- MON-R02c
+- MON-R03
+- MON-R04
+- MON-R05
+changes: []                 # rule IDs whose text changed
+removes: []                 # rule IDs deleted from domains/
+use_cases:
+- MON-UC01
+- MON-UC02
+tasks:
+- T49
+- T50

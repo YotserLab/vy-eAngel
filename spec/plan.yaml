@@ -54,6 +54,15 @@ decisions:
   D19: Revisit D15 because natural neural voices are unavailable in Chrome speechSynthesis — optional external TTS is supported through narrow HTTPS adapters in the background worker, keeping browser speechSynthesis as default and fallback.
   D20: Transfer external TTS audio to content scripts as base64 data URLs in extension messages rather than fetching remote audio from page context, keeping keys and endpoints inside the background worker.
 data_model:
+  MonitorRect:
+    fields:
+    - 'x: absolute horizontal origin in virtual desktop coordinates'
+    - 'y: absolute vertical origin in virtual desktop coordinates'
+    - 'width: logical width in pixels'
+    - 'height: logical height in pixels'
+  VirtualDesktop:
+    fields:
+    - 'rects: ordered positioned monitor rectangles forming the desktop'
   FocusSession:
     fields:
     - 'kind: pomodoro-focus, pomodoro-break, countdown-timer or stopwatch'

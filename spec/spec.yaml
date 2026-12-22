@@ -18,6 +18,7 @@ scope:
 - readability-style automatic page extraction with local summaries and browser TTS
 - optional user-configured AI summaries and takeaways using external provider APIs
 - pomodoro cycles countdown timers and stopwatch with plaque display and completion alerts
+- multi-monitor virtual desktop geometry and autonomous travel across adjacent screens
 out_of_scope:
 - external sprite packs
 - user accounts or multiplayer
@@ -41,6 +42,7 @@ domains:
 - tts
 - menu
 - pomodoro
+- monitors
 non_functional:
   NF01: The application targets the Ebitengine default update cadence of 60 updates
     per second.

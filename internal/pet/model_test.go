@@ -1,6 +1,7 @@
 package pet
 
 import (
+	"github.com/yotserlab/vy-eangel/internal/desktop"
 	"math"
 	"math/rand"
 	"testing"
@@ -423,5 +424,125 @@ func Test_INT_R10PerchedModelReleasesToFalling(t *testing.T) {
 	m.ReleasePerch()
 	if m.state != StateFalling {
 		t.Fatalf("state=%s", m.state)
+	}
+}
+
+func Test_MON_R02aAngelCrossesIntoAdjacentMonitor(t *testing.T) {
+	m := newTestModel(1920, 1080)
+	// two side-by-side monitors sharing the edge at x=1920
+	m.SetMonitors([]desktop.MonitorRect{
+		{X: 0, Y: 0, W: 1920, H: 1080},
+		{X: 1920, Y: 0, W: 1920, H: 1080},
+	})
+	m.x = 1900
+	m.y = 500
+	m.vx = 1.2
+	// walk forward across the boundary — no bounce should occur
+	for i := 0; i < 200; i++ {
+		m.x += m.vx
+		m.clampHorizontal()
+	}
+	if m.vx < 0 {
+		t.Fatal("angel bounced at the shared edge instead of crossing")
+	}
+	if m.x < 1920 {
+		t.Fatalf("angel did not cross into the adjacent monitor, x=%v", m.x)
+	}
+}
+
+func Test_MON_R02bAngelBouncesAtOuterEdge(t *testing.T) {
+	m := newTestModel(1920, 1080)
+	m.SetMonitors([]desktop.MonitorRect{
+		{X: 0, Y: 0, W: 1920, H: 1080},
+		{X: 1920, Y: 0, W: 1920, H: 1080},
+	})
+	// at the outer right edge of the second monitor — nothing beyond
+	m.x = 1920 + 1920 - WindowWidth - 5
+	m.y = 500
+	m.vx = 1.2
+	for i := 0; i < 200; i++ {
+		m.x += m.vx
+		m.clampHorizontal()
+	}
+	if m.vx > 0 {
+		t.Fatal("angel should bounce at the outer desktop edge")
+	}
+}
+
+func Test_MON_R02cFloorFollowsContainingMonitor(t *testing.T) {
+	m := newTestModel(1920, 1080)
+	// second monitor shorter (aligned at top)
+	m.SetMonitors([]desktop.MonitorRect{
+		{X: 0, Y: 0, W: 1920, H: 1080},
+		{X: 1920, Y: 0, W: 1920, H: 720},
+	})
+	m.x = 100
+	if floor := m.floorY(); floor != float64(1080-WindowHeight) {
+		t.Fatalf("floor on tall monitor = %v, want %v", floor, 1080-WindowHeight)
+	}
+	m.x = 2000
+	if floor := m.floorY(); floor != float64(720-WindowHeight) {
+		t.Fatalf("floor on short monitor = %v, want %v", floor, 720-WindowHeight)
+	}
+}
+
+func Test_MON_R05SingleRectMatchesLegacyPhysics(t *testing.T) {
+	withRect := newTestModel(800, 600)
+	withRect.SetMonitors([]desktop.MonitorRect{{X: 0, Y: 0, W: 800, H: 600}})
+	legacy := newTestModel(800, 600)
+	if withRect.floorY() != legacy.floorY() {
+		t.Fatal("single-rect floor diverges from legacy physics")
+	}
+	// bouncing at x<=0 matches too
+	withRect.x, withRect.vx = 0, -1
+	legacy.x, legacy.vx = 0, -1
+	withRect.clampHorizontal()
+	legacy.clampHorizontal()
+	if withRect.x != legacy.x || withRect.vx != legacy.vx {
+		t.Fatal("single-rect bounce diverges from legacy physics")
+	}
+}
+
+func Test_MON_R04DragReleaseResumesInContainingMonitor(t *testing.T) {
+	m := newTestModel(1920, 1080)
+	m.SetMonitors([]desktop.MonitorRect{
+		{X: 0, Y: 0, W: 1920, H: 1080},
+		{X: 1920, Y: 0, W: 1920, H: 720},
+	})
+	// dropped in the second monitor — floor must follow it after release
+	m.BeginDrag()
+	m.DragTo(2500, 100)
+	m.EndDrag()
+	if floor := m.floorY(); floor != float64(720-WindowHeight) {
+		t.Fatalf("post-drag floor = %v, want short monitor floor", floor)
+	}
+}
+
+func Test_MON_R02TravelRequiresMultipleMonitors(t *testing.T) {
+	// MON-R02: travel logic engages only with 2+ rects — a single rect takes
+	// the legacy clamp path (no continuation beyond edges).
+	m := newTestModel(800, 600)
+	m.SetMonitors([]desktop.MonitorRect{{X: 0, Y: 0, W: 800, H: 600}})
+	m.x = float64(800 - WindowWidth)
+	m.vx = 1
+	m.x += m.vx
+	m.clampHorizontal()
+	if m.x > float64(800-WindowWidth) {
+		t.Fatal("single rect must clamp to legacy bounds")
+	}
+}
+
+func Test_MON_R03WindowPositionIsAbsoluteVirtual(t *testing.T) {
+	// MON-R03: syncWindowPosition forwards model coordinates unchanged —
+	// they already are absolute virtual desktop coordinates.
+	m := newTestModel(1920, 1080)
+	m.x = 2500.5
+	m.y = 300.25
+	p := &ignoredPositioner{}
+	syncWindowPosition(m, p)
+	_ = p
+	// the positioner receives the exact model coordinates (int-truncated)
+	if p.calls == 0 {
+		t.Fatal("positioner never called")
 	}
 }

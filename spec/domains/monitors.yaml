@@ -1,0 +1,47 @@
+domain: monitors
+prefix: MON
+summary: Multi-monitor awareness — virtual desktop geometry detection and autonomous angel travel across adjacent screens.
+entities:
+  MonitorRect:
+  - x
+  - y
+  - width
+  - height
+  VirtualDesktop:
+  - rects
+states:
+  VirtualDesktop: single-monitor -> multi-monitor -> single-monitor
+permissions:
+  user:
+  - observe_travel
+rules:
+  MON-R01: On startup and at most once every 30 seconds the application detects the logical monitor layout as positioned rectangles using the GNOME Mutter DisplayConfig D-Bus API; when detection is unavailable or fails the layout degrades non-fatally to a single rectangle matching the configured monitor size.
+  MON-R02:
+    summary: The angel travels horizontally across adjacent monitors during autonomous movement
+    parts:
+      MON-R02a: When horizontal autonomous movement reaches the edge of the current monitor and another monitor rectangle overlaps the angel vertical position beyond that edge, movement continues into the adjacent monitor instead of bouncing.
+      MON-R02b: When no monitor exists beyond the edge, the angel bounces exactly as in single-monitor mode.
+      MON-R02c: Vertical floor and ceiling clamping use the bounds of the monitor rectangle currently containing the angel horizontal center.
+  MON-R03: The window position uses absolute virtual desktop coordinates, so crossing a monitor boundary never teleports or flickers the window — motion remains continuous.
+  MON-R04: Dragging the angel is unrestricted by monitor edges; on release the angel resumes physics in whichever monitor contains its horizontal center.
+  MON-R05: Monitor travel is disabled when only one monitor rectangle is detected, and the behavior is byte-identical to the previous single-monitor physics.
+use_cases:
+  MON-UC01:
+    priority: P1
+    story: Angel flies from one monitor into an adjacent one
+    rules: [MON-R01, MON-R02, MON-R02a, MON-R02b, MON-R02c, MON-R03]
+    acceptance:
+      - "Given two side-by-side monitors, when the angel flies into the shared edge, then it continues into the adjacent monitor without flicker"
+      - "Given two side-by-side monitors, when the angel reaches the outer edge of the second monitor, then it bounces back"
+      - "Given the second monitor is shorter, when the angel crosses into it, then the floor clamps to the shorter monitor bottom"
+  MON-UC02:
+    priority: P2
+    story: Angel survives dynamic monitor changes and user dragging across screens
+    rules: [MON-R01, MON-R04, MON-R05]
+    acceptance:
+      - "Given a single monitor setup, when the angel moves autonomously, then physics match the pre-feature behavior exactly"
+      - "Given the user drags the angel across the monitor edge, when the mouse releases, then the angel continues in the monitor it was dropped in"
+edge_cases:
+  - "Monitors with vertical offset sharing only part of the edge -> MON-R02a"
+  - "Monitor unplugged while the angel is inside it -> MON-R02c"
+  - "DisplayConfig D-Bus unavailable (non-GNOME or nested session) -> MON-R01"

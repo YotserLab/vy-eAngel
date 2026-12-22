@@ -169,6 +169,8 @@ func run(args []string) error {
 		}
 	})
 	game.SetFocusDurations(cfg.FocusMinutes, cfg.BreakMinutes, cfg.LongBreakMinutes)
+	// MON-R01
+	game.SetMonitorDetector(desktop.DetectMonitorLayout)
 
 	// DSK-R08
 	// DSK-R10

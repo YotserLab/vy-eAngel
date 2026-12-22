@@ -87,3 +87,10 @@
 - Submenu drill-in implementado com pilha de itens no ContextMenu: navegação (entrar/voltar) retorna MenuActionNone e não fecha o menu; seleção real continua fechando (MNU-R02c preservada). Itens do submenu refrescados a cada abertura do menu para refletir sessão ativa e duração da pausa sugerida. Altura do menu virou dinâmica (MenuHeight por item count) para acomodar 7 itens no topo e até 9 no submenu.
 - Alerta de conclusão depende da biblioteca de mensagens não-vazia no controller (mesma limitação do preview) — aceitável porque a biblioteca embarcada é sempre presente.
 - Gates finais: finish FINISHED (48 tasks, 148 rules). Warnings pré-existentes mantidos: T26/T41 paralelas em main.go, escopo com mais de 12 itens.
+
+## 2026-12-22 — feature 017 monitor-travel implementada
+- T49–T50 concluídas: novo domínio MON (8 regras). Detecção de layout via D-Bus org.gnome.Mutter.DisplayConfig.GetCurrentState (funciona em GNOME X11 e Wayland), com refresh a cada ~30s (1800 ticks) e fallback não-fatal para retângulo único — física byte-idêntica ao comportamento anterior com 1 monitor (MON-R05).
+- Armadilha real: godbus decodifica arrays de structs aninhados como [][]interface{}, não []interface{} — parser usa normalizador sliceOf em todos os níveis. Descoberto só no teste empírico contra o Mutter real; os testes unitários com fixture passavam antes da correção porque a fixture usava []interface{} — lição: fixture deve imitar o tipo exato do decoder. Validado no host real: 2 monitores 1920x1080 lado a lado detectados corretamente.
+- Ebitengine não expõe posição de monitores (só Size/DeviceScaleFactor) — por isso a geometria vem do Mutter, não da engine.
+- Física virtual: clampHorizontal com 2+ monitores verifica cobertura do centro horizontal do anjo por qualquer retângulo (com overlap vertical); continua através de bordas compartilhadas e quica só onde não há monitor. floorY usa o retângulo que contém o centro horizontal, com fallback para o mais próximo durante a travessia do gap. Drag permanece irrestrito (MON-R04 é trivialmente satisfeito porque DragTo nunca clampou).
+- Gates finais: finish FINISHED (50 tasks, 156 rules).
