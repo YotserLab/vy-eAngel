@@ -129,6 +129,8 @@ type Game struct {
 	longBreakMinutes int
 	monitorDetector func() ([]desktop.MonitorRect, error)
 	lastMonitorRefresh int
+	menuClickHeld    bool
+	plaqueClickHeld  bool
 	keys        keyProvider
 	rightHeld   bool
 	keyHeld     map[ebiten.Key]bool
@@ -389,7 +391,13 @@ func (g *Game) Update() error {
 		if hovered := g.menu.ItemAt(cx, cy); hovered >= 0 {
 			g.menu.FocusAt(hovered)
 		}
-		if input.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+		// a physical click spans multiple frames — act only on the press
+		// edge, otherwise one click activates rows in the level that just
+		// opened (drill-in) or toggles twice.
+		leftPressed := input.IsMouseButtonPressed(ebiten.MouseButtonLeft)
+		clickEdge := leftPressed && !g.menuClickHeld
+		g.menuClickHeld = leftPressed
+		if clickEdge {
 			if hovered := g.menu.ItemAt(cx, cy); hovered >= 0 {
 				g.menu.FocusAt(hovered)
 				// MNU-R02c: selecting an item closes the menu.
@@ -405,13 +413,21 @@ func (g *Game) Update() error {
 		return nil
 	}
 
-	if input.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+	// POM-R02b: plaque clicks are edge-triggered so one physical click does
+	// not flip pause repeatedly; the held flag must update on release frames
+	// too, so it is tracked outside the pressed-only branch.
+	leftNow := input.IsMouseButtonPressed(ebiten.MouseButtonLeft)
+	plaqueEdge := leftNow && !g.plaqueClickHeld
+	g.plaqueClickHeld = leftNow
+	if plaqueEdge {
 		cx, cy := input.CursorPosition()
-		// POM-R02b: clicking the plaque toggles pause instead of dragging.
 		if !g.dragging && g.focus != nil && g.focus.Active() && !g.alert.Visible && PlaqueContains(cx, cy) {
 			g.focus.TogglePause()
 			return nil
 		}
+	}
+	if input.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+		cx, cy := input.CursorPosition()
 		if !g.dragging {
 			g.dragging = true
 			g.pressTick = g.model.tick
