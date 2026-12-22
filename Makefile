@@ -33,7 +33,9 @@ vet: ## go vet
 	go vet ./...
 
 run: build ## roda o pet no host (necessário fora do sandbox flatpak)
-	flatpak-spawn --host --directory="$(CURDIR)" ./bin/vy-eangel
+	@# o shell do host herda soft limit de 1024 fds, insuficiente para o
+	@# inotify de gamepads do Ebitengine — elevar até o hard limit antes de executar
+	flatpak-spawn --host --directory="$(CURDIR)" sh -c 'ulimit -Sn 65536 2>/dev/null || true; exec ./bin/vy-eangel' 
 
 panel-build: ## regenera o HTML do painel web com Tailwind compilado (WEB-R09: CSS embutido, sem CDN)
 	cd internal/webpanel/panelsrc && npx tailwindcss -c tailwind.config.js -i input.css -o panel.min.css --minify
