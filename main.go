@@ -117,6 +117,39 @@ func run(args []string) error {
 		}
 	}
 
+	// MNU-R03: menu dispatch; exit uses the same shutdown path as Ctrl+RMB.
+	game.SetMenuHandler(func(action pet.MenuAction) {
+		switch action {
+		case pet.MenuActionExit:
+			requestExit()
+		case pet.MenuActionTestAlert:
+			alertSettings.RequestPreview()
+		case pet.MenuActionCopyReference:
+			// MNU-R06: copy degrades non-fatally — on failure or empty
+			// reference the menu reopens with visible feedback.
+			ref := game.AlertReference()
+			err := tray.CopyReference(ref, clipboard.CopyText)
+			if err != nil {
+				menu := game.Menu()
+				menu.Open()
+				if ref == "" {
+					menu.SetFeedback("nenhum alerta exibido ainda")
+				} else {
+					menu.SetFeedback("area de transferencia indisponivel")
+				}
+			}
+		case pet.MenuActionPause30:
+			// MNU-R05a: 30-minute pause with automatic expiry.
+			alertSettings.PauseFor(30*time.Minute, time.Now())
+		case pet.MenuActionPet:
+			// MNU-R07
+			game.StartAffection()
+		case pet.MenuActionAbout:
+			// MNU-R08
+			game.ShowAbout([]string{"vy-eAngel", "v" + version, "github.com/YotserLab/vy-eAngel"})
+		}
+	})
+
 	// DSK-R08
 	// DSK-R10
 	if !opts.NoTray {
@@ -216,6 +249,8 @@ func isGraphicsInitError(err error) bool {
 	}
 	return false
 }
+
+const version = "0.2.2"
 
 func main() {
 	// Fatal startup errors are invisible when the binary is launched without a

@@ -18,6 +18,11 @@ const (
 	NormalCanvasHeight = 112
 	AlertCanvasWidth   = 260
 	AlertCanvasHeight  = 200
+	// ALT-R01: display scale for alert mode — logical primitives stay small
+	// and crisp because vector rendering upscales cleanly.
+	AlertRenderScale   = 1.8
+	AlertDisplayWidth  = int(AlertCanvasWidth * AlertRenderScale)
+	AlertDisplayHeight = int(AlertCanvasHeight * AlertRenderScale)
 	WindowWidth        = NormalCanvasWidth
 	WindowHeight       = NormalCanvasHeight
 )
@@ -132,6 +137,7 @@ type SceneOptions struct {
 	Surprised bool
 	OpenWings bool
 	Action    int
+	Affection bool
 }
 
 func chibiPrimitives(state State, tick int, options SceneOptions) []Primitive {
@@ -207,6 +213,24 @@ func chibiPrimitives(state State, tick int, options SceneOptions) []Primitive {
 	if options.OpenWings {
 		primitives = append(primitives, linePrimitive("open-wing-accent-left", []Point{{X: 12, Y: 30}, {X: 32, Y: 44}}, colorAccent, 2), linePrimitive("open-wing-accent-right", []Point{{X: 84, Y: 30}, {X: 64, Y: 44}}, colorAccent, 2))
 	}
+	// MNU-R07: the affection animation overlays floating hearts and happy
+	// closed eyes without changing the underlying behavior state.
+	if options.Affection {
+		heartColor := color.RGBA{R: 255, G: 120, B: 150, A: 255}
+		rise := float64((tick / 6) % 10)
+		heart := func(id string, cx, cy float64) Primitive {
+			return polygonPrimitive(id, []Point{
+				{X: cx, Y: cy + 3}, {X: cx - 4, Y: cy - 1}, {X: cx - 2, Y: cy - 4},
+				{X: cx, Y: cy - 2}, {X: cx + 2, Y: cy - 4}, {X: cx + 4, Y: cy - 1},
+			}, heartColor, color.RGBA{}, 0)
+		}
+		primitives = append(primitives,
+			heart("affection-heart-left", 30, 26-rise),
+			heart("affection-heart-right", 66, 22-rise/2),
+			linePrimitive("affection-left-eye", []Point{{X: 36, Y: 52}, {X: 40, Y: 49}, {X: 44, Y: 52}}, colorEye, 1.6),
+			linePrimitive("affection-right-eye", []Point{{X: 52, Y: 52}, {X: 56, Y: 49}, {X: 60, Y: 52}}, colorEye, 1.6),
+		)
+	}
 	return primitives
 }
 
@@ -235,7 +259,7 @@ func alertScene(state State, tick int, options SceneOptions) Scene {
 	}
 
 	// PET-R15b
-	balloon := []Point{{X: 96, Y: 4}, {X: 240, Y: 4}, {X: 248, Y: 12}, {X: 248, Y: 44}, {X: 240, Y: 52}, {X: 96, Y: 52}, {X: 88, Y: 44}, {X: 88, Y: 12}}
+	balloon := []Point{{X: 96, Y: 4}, {X: 240, Y: 4}, {X: 248, Y: 12}, {X: 248, Y: 58}, {X: 240, Y: 66}, {X: 96, Y: 66}, {X: 88, Y: 58}, {X: 88, Y: 12}}
 	primitives = append(primitives,
 		polygonPrimitive("balloon", balloon, colorBubble, colorBubbleLine, 2),
 		polygonPrimitive("trumpet-body", []Point{{X: 69, Y: 111}, {X: 143, Y: 94}, {X: 145, Y: 101}, {X: 71, Y: 118}}, colorTrumpet, colorTrumpetDark, 1.4),
@@ -308,38 +332,55 @@ func drawCenteredText(dst *ebiten.Image, value string, face text.Face, x, y floa
 }
 
 func DrawAlertMessage(dst *ebiten.Image, messageText, reference string) {
+	DrawAlertMessageScaled(dst, messageText, reference, 1)
+}
+
+// DrawAlertMessageScaled renders the balloon text rasterizing the font at the
+// final display size, keeping glyphs sharp at any scale.
+func DrawAlertMessageScaled(dst *ebiten.Image, messageText, reference string, scale float64) {
 	if strings.TrimSpace(messageText) == "" {
 		return
 	}
-	messageFace := alertTextFace(6.5)
-	referenceFace := alertTextFace(5.8)
+	messageSize := 9.5 * scale
+	referenceSize := 8.0 * scale
+	messageFace := alertTextFace(messageSize)
+	referenceFace := alertTextFace(referenceSize)
 	// ALT-R03
-	pages := messages.PaginateText(messageText, 160)
-	lines := wrapAlertText(pages[0], messageFace, 136)
-	const lineSpacing = 7.4
+	pages := messages.PaginateText(messageText, 96)
+	lines := wrapAlertText(pages[0], messageFace, 140*scale)
+	lineSpacing := 11.5 * scale
 	textHeight := float64(len(lines)) * lineSpacing
-	startY := 8.0
+	startY := 6.0 * scale
 	// PET-R15b
-	if textHeight < 32 {
-		startY += (32 - textHeight) / 2
+	if textHeight < 52*scale {
+		startY += (52*scale - textHeight) / 2
 	}
 	textColor := color.RGBA{R: 72, G: 48, B: 24, A: 255}
 	for i, line := range lines {
-		drawCenteredText(dst, line, messageFace, 168, startY+float64(i)*lineSpacing, 6.5, textColor)
+		drawCenteredText(dst, line, messageFace, 168*scale, startY+float64(i)*lineSpacing, messageSize, textColor)
 	}
-	drawCenteredText(dst, reference, referenceFace, 168, 44.5, 5.8, color.RGBA{R: 112, G: 78, B: 32, A: 255})
+	// the reference sits right below the message text, not pinned to the
+	// balloon bottom — short verses should not leave a visual gap.
+	referenceY := startY + textHeight + 3.0*scale
+	drawCenteredText(dst, reference, referenceFace, 168*scale, referenceY, referenceSize, color.RGBA{R: 112, G: 78, B: 32, A: 255})
 }
 
 func DrawScene(dst *ebiten.Image, scene Scene) {
+	DrawSceneScaled(dst, scene, 1)
+}
+
+// DrawSceneScaled draws vector primitives with a source-applied scale, so
+// geometry stays crisp at any factor (unlike bitmap upscaling).
+func DrawSceneScaled(dst *ebiten.Image, scene Scene, scale float64) {
 	for _, primitive := range scene.Primitives {
 		// PET-R11
 		if len(primitive.Points) < 2 {
 			continue
 		}
 		var path vector.Path
-		path.MoveTo(float32(primitive.Points[0].X), float32(primitive.Points[0].Y))
+		path.MoveTo(float32(primitive.Points[0].X*scale), float32(primitive.Points[0].Y*scale))
 		for _, point := range primitive.Points[1:] {
-			path.LineTo(float32(point.X), float32(point.Y))
+			path.LineTo(float32(point.X*scale), float32(point.Y*scale))
 		}
 		if primitive.Closed {
 			path.Close()
@@ -356,8 +397,37 @@ func DrawScene(dst *ebiten.Image, scene Scene) {
 		if primitive.Stroke.A != 0 && primitive.StrokeWidth > 0 {
 			op := &vector.DrawPathOptions{AntiAlias: true}
 			op.ColorScale.ScaleWithColor(primitive.Stroke)
-			strokeOp := &vector.StrokeOptions{Width: float32(primitive.StrokeWidth), LineCap: vector.LineCapRound, LineJoin: vector.LineJoinRound}
+			strokeOp := &vector.StrokeOptions{Width: float32(primitive.StrokeWidth * scale), LineCap: vector.LineCapRound, LineJoin: vector.LineJoinRound}
 			vector.StrokePath(dst, &path, strokeOp, op)
 		}
+	}
+}
+
+// MNU-R08: the about panel is an in-window procedurally rendered overlay
+// with the application version and repository URL.
+func DrawAboutPanel(dst *ebiten.Image, lines []string) {
+	panel := color.RGBA{R: 20, G: 26, B: 44, A: 235}
+	border := color.RGBA{R: 78, G: 108, B: 184, A: 255}
+	fg := color.RGBA{R: 238, G: 242, B: 252, A: 255}
+	titleColor := color.RGBA{R: 255, G: 218, B: 92, A: 255}
+
+	x := float32(8)
+	y := float32(18)
+	w := float32(dst.Bounds().Dx()) - 16
+	h := float32(14*len(lines)) + 18
+	vector.DrawFilledRect(dst, x, y, w, h, panel, false)
+	vector.StrokeRect(dst, x+1, y+1, w-2, h-2, 1, border, false)
+
+	for i, line := range lines {
+		face := alertTextFace(6.5)
+		fill := fg
+		if i == 0 {
+			face = alertTextFace(8.5)
+			fill = titleColor
+		}
+		op := &text.DrawOptions{}
+		op.GeoM.Translate(float64(x+6), float64(y+8+float32(i*14)))
+		op.ColorScale.ScaleWithColor(fill)
+		text.Draw(dst, line, face, op)
 	}
 }

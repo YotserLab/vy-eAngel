@@ -34,6 +34,7 @@ type AlertSettings struct {
 	maxInterval  time.Duration
 	enabled      atomic.Bool
 	preview      atomic.Bool
+	pauseUntil   time.Time
 	ThemeFilter  string
 	QuietEnabled bool
 	QuietStart   string
@@ -77,6 +78,19 @@ func (a *AlertSettings) ToggleEnabled() bool {
 	return !old
 }
 func (a *AlertSettings) RequestPreview() { /* INT-R03 */ a.preview.Store(true) }
+
+// MNU-R05a: vigilance pauses are bounded and expire without user intervention.
+func (a *AlertSettings) PauseFor(d time.Duration, now time.Time) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.pauseUntil = now.Add(d)
+}
+
+func (a *AlertSettings) Paused(now time.Time) bool {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	return !a.pauseUntil.IsZero() && now.Before(a.pauseUntil)
+}
 
 func FilterLibrary(library messages.Library, theme string) messages.Library {
 	// ALT-R02
@@ -141,6 +155,8 @@ func (s *AlertScheduler) Update(idle IdleStatus, library messages.Library) Alert
 	now := s.now()
 	// DSK-R02b
 	// DSK-R06
+	// MNU-R04: the menu-triggered test alert fires immediately,
+	// regardless of idle time (preview path).
 	preview := s.settings != nil && s.settings.preview.Swap(false)
 	threshold := uint64(AlertIdleThresholdMilliseconds)
 	enabled := true
@@ -166,7 +182,11 @@ func (s *AlertScheduler) Update(idle IdleStatus, library messages.Library) Alert
 		s.nextAt = time.Time{}
 		return AlertState{}
 	}
-	if !enabled || !idle.Available || idle.IdleMilliseconds < threshold || len(library.Messages) == 0 {
+	// MNU-R05: vigilance can be suspended from the pet context menu.
+	// MNU-R05b: while paused, monitoring continues but new alerts are
+	// suppressed; MNU-R05c: the reset mirrors returning from activity.
+	paused := s.settings != nil && s.settings.Paused(now)
+	if paused || !enabled || !idle.Available || idle.IdleMilliseconds < threshold || len(library.Messages) == 0 {
 		s.started = false
 		s.visible = false
 		s.visibleUntil = time.Time{}

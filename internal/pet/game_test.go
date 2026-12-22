@@ -199,8 +199,8 @@ func Test_INT_R13AlertCanvasClampsOriginInsideMonitor(t *testing.T) {
 	m.y = 488
 	game := &Game{model: m, positioner: &ignoredPositioner{}, resizer: &recordingResizer{}}
 	game.setAlertState(desktop.AlertState{Visible: true})
-	if m.x != 540 || m.y != 400 {
-		t.Fatalf("clamped origin=(%v,%v), want (540,400)", m.x, m.y)
+	if m.x != 332 || m.y != 240 {
+		t.Fatalf("clamped origin=(%v,%v), want (332,240) for the upscaled alert canvas", m.x, m.y)
 	}
 }
 
@@ -222,7 +222,255 @@ func Test_INT_R03GameShowsTrayPreviewAlert(t *testing.T) {
 	if err := game.Update(); err != nil {
 		t.Fatal(err)
 	}
-	if !game.alert.Visible || resizer.width != AlertCanvasWidth || resizer.height != AlertCanvasHeight {
+	if !game.alert.Visible || resizer.width != AlertDisplayWidth || resizer.height != AlertDisplayHeight {
 		t.Fatalf("visible=%v size=(%d,%d)", game.alert.Visible, resizer.width, resizer.height)
+	}
+}
+
+type fakeKeys struct {
+	pressed map[ebiten.Key]bool
+}
+
+func (k *fakeKeys) IsKeyPressed(key ebiten.Key) bool {
+	return k.pressed[key]
+}
+
+type fakeResizer struct {
+	width  int
+	height int
+}
+
+func (r *fakeResizer) SetWindowSize(w, h int) { r.width, r.height = w, h }
+
+func newMenuTestGame(input *fakeInput, keys *fakeKeys) (*Game, *fakeResizer) {
+	resizer := &fakeResizer{}
+	game := &Game{
+		model:       newTestModel(800, 600),
+		input:       input,
+		keys:        keys,
+		resizer:     resizer,
+		positioner:  &ignoredPositioner{},
+		menu:        NewContextMenu(DefaultMenuItems()),
+		keyHeld:     map[ebiten.Key]bool{},
+		menuHandler: nil,
+	}
+	return game, resizer
+}
+
+func Test_MNU_R01RightClickTogglesMenuWithoutExiting(t *testing.T) {
+	input := &fakeInput{rightPressed: true}
+	game, resizer := newMenuTestGame(input, &fakeKeys{pressed: map[ebiten.Key]bool{}})
+	if err := game.Update(); err != nil {
+		t.Fatalf("plain right click must not terminate: %v", err)
+	}
+	if !game.menu.IsOpen() {
+		t.Fatal("right click must open the menu")
+	}
+	if resizer.width != MenuCanvasWidth || resizer.height != MenuCanvasHeight {
+		t.Fatalf("window must resize to menu canvas, got %dx%d", resizer.width, resizer.height)
+	}
+	// holding the button must not toggle repeatedly
+	if err := game.Update(); err != nil {
+		t.Fatal(err)
+	}
+	if !game.menu.IsOpen() {
+		t.Fatal("menu must stay open while button is held")
+	}
+	input.rightPressed = false
+	if err := game.Update(); err != nil {
+		t.Fatal(err)
+	}
+	input.rightPressed = true
+	if err := game.Update(); err != nil {
+		t.Fatal(err)
+	}
+	if game.menu.IsOpen() {
+		t.Fatal("second right click must close the menu")
+	}
+}
+
+func Test_MNU_R02cEscapeClosesMenu(t *testing.T) {
+	keys := &fakeKeys{pressed: map[ebiten.Key]bool{}}
+	input := &fakeInput{rightPressed: true}
+	game, _ := newMenuTestGame(input, keys)
+	if err := game.Update(); err != nil {
+		t.Fatal(err)
+	}
+	if !game.menu.IsOpen() {
+		t.Fatal("menu must be open")
+	}
+	input.rightPressed = false
+	keys.pressed[ebiten.KeyEscape] = true
+	if err := game.Update(); err != nil {
+		t.Fatal(err)
+	}
+	if game.menu.IsOpen() {
+		t.Fatal("escape must close the menu")
+	}
+}
+
+func Test_MNU_R02bKeyboardNavigationActivatesFocusedItem(t *testing.T) {
+	keys := &fakeKeys{pressed: map[ebiten.Key]bool{}}
+	input := &fakeInput{rightPressed: true}
+	game, _ := newMenuTestGame(input, keys)
+	activated := MenuActionNone
+	game.menuHandler = func(a MenuAction) { activated = a }
+	if err := game.Update(); err != nil {
+		t.Fatal(err)
+	}
+	input.rightPressed = false
+	keys.pressed[ebiten.KeyArrowDown] = true
+	if err := game.Update(); err != nil {
+		t.Fatal(err)
+	}
+	keys.pressed[ebiten.KeyArrowDown] = false
+	if game.menu.FocusIndex() != 1 {
+		t.Fatalf("focus = %d, want 1", game.menu.FocusIndex())
+	}
+	keys.pressed[ebiten.KeyEnter] = true
+	if err := game.Update(); err != nil {
+		t.Fatal(err)
+	}
+	if activated != MenuActionCopyReference {
+		t.Fatalf("activated = %v, want copy reference", activated)
+	}
+	if game.menu.IsOpen() {
+		t.Fatal("menu must close after enter activation")
+	}
+}
+
+func Test_MNU_R02dPhysicsPauseWhileMenuOpen(t *testing.T) {
+	input := &fakeInput{rightPressed: true}
+	game, _ := newMenuTestGame(input, &fakeKeys{pressed: map[ebiten.Key]bool{}})
+	if err := game.Update(); err != nil {
+		t.Fatal(err)
+	}
+	input.rightPressed = false
+	tickBefore := game.model.tick
+	if err := game.Update(); err != nil {
+		t.Fatal(err)
+	}
+	if game.model.tick != tickBefore {
+		t.Fatalf("physics must pause while menu open: tick %d -> %d", tickBefore, game.model.tick)
+	}
+}
+
+func Test_MNU_R02cClickOutsideItemsClosesMenu(t *testing.T) {
+	input := &fakeInput{rightPressed: true}
+	game, _ := newMenuTestGame(input, &fakeKeys{pressed: map[ebiten.Key]bool{}})
+	if err := game.Update(); err != nil {
+		t.Fatal(err)
+	}
+	input.rightPressed = false
+	input.leftPressed = true
+	input.cursorX = 1
+	input.cursorY = 1
+	if err := game.Update(); err != nil {
+		t.Fatal(err)
+	}
+	if game.menu.IsOpen() {
+		t.Fatal("click outside the items must close the menu")
+	}
+}
+
+func Test_MNU_R02cClickItemActivatesAndCloses(t *testing.T) {
+	input := &fakeInput{rightPressed: true}
+	game, _ := newMenuTestGame(input, &fakeKeys{pressed: map[ebiten.Key]bool{}})
+	activated := MenuActionNone
+	game.menuHandler = func(a MenuAction) { activated = a }
+	if err := game.Update(); err != nil {
+		t.Fatal(err)
+	}
+	input.rightPressed = false
+	x, y, w, h := RowBounds(0)
+	input.leftPressed = true
+	input.cursorX = int(x + w/2)
+	input.cursorY = int(y + h/2)
+	if err := game.Update(); err != nil {
+		t.Fatal(err)
+	}
+	if activated != MenuActionTestAlert {
+		t.Fatalf("activated = %v, want test alert", activated)
+	}
+	if game.menu.IsOpen() {
+		t.Fatal("menu must close after click selection")
+	}
+}
+
+func Test_MNU_R07AffectionAnimationBoundedAndBehaviorResumes(t *testing.T) {
+	input := &fakeInput{}
+	game, _ := newMenuTestGame(input, &fakeKeys{pressed: map[ebiten.Key]bool{}})
+	previousState := game.model.state
+	previousAction := game.model.CompanionAction()
+
+	game.StartAffection()
+	if !game.AffectionActive() {
+		t.Fatal("affection should be active after StartAffection")
+	}
+
+	// run fewer than the 180-update bound — still active, state untouched.
+	for i := 0; i < 100; i++ {
+		if err := game.Update(); err != nil {
+			t.Fatalf("update error: %v", err)
+		}
+	}
+	if !game.AffectionActive() {
+		t.Fatal("affection ended before its bound")
+	}
+	if game.model.state != previousState {
+		t.Fatalf("behavior state changed during affection: %q != %q", game.model.state, previousState)
+	}
+
+	// MNU-R07: at most 180 updates — after the bound the animation ends and
+	// the previous behavior resumes (state machine never left it).
+	for i := 0; i < 120; i++ {
+		_ = game.Update()
+	}
+	if game.AffectionActive() {
+		t.Fatal("affection did not end within 180 updates")
+	}
+	if game.model.state != previousState {
+		t.Fatalf("behavior did not resume unchanged: %q != %q", game.model.state, previousState)
+	}
+	_ = previousAction
+}
+
+func Test_MNU_R08AboutPanelShowsAndDismisses(t *testing.T) {
+	keys := &fakeKeys{pressed: map[ebiten.Key]bool{}}
+	input := &fakeInput{}
+	game, _ := newMenuTestGame(input, keys)
+
+	lines := []string{"vy-eAngel", "v0.2.2", "github.com/YotserLab/vy-eAngel"}
+	game.ShowAbout(lines)
+	if !game.AboutVisible() {
+		t.Fatal("about panel should be visible after ShowAbout")
+	}
+
+	// a plain update keeps the panel up.
+	if err := game.Update(); err != nil {
+		t.Fatalf("update error: %v", err)
+	}
+	if !game.AboutVisible() {
+		t.Fatal("about panel dismissed without user action")
+	}
+
+	// MNU-R08: Escape dismisses.
+	keys.pressed[ebiten.KeyEscape] = true
+	if err := game.Update(); err != nil {
+		t.Fatalf("update error: %v", err)
+	}
+	keys.pressed[ebiten.KeyEscape] = false
+	if game.AboutVisible() {
+		t.Fatal("about panel should be dismissed by Escape")
+	}
+
+	// MNU-R08: a click also dismisses.
+	game.ShowAbout(lines)
+	input.leftPressed = true
+	if err := game.Update(); err != nil {
+		t.Fatalf("update error: %v", err)
+	}
+	if game.AboutVisible() {
+		t.Fatal("about panel should be dismissed by click")
 	}
 }

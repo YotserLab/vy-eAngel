@@ -171,3 +171,71 @@ func Test_INT_R03PreviewShowsAlertWithoutIdleThreshold(t *testing.T) {
 		t.Fatal("preview alert hidden by user activity before its visible duration")
 	}
 }
+
+func Test_MNU_R05bPauseSuppressesAlertsWhileMonitoring(t *testing.T) {
+	nowValue := time.Unix(1000, 0)
+	settings := NewAlertSettings()
+	// MNU-R05a: bounded pause with automatic expiry.
+	settings.PauseFor(30*time.Minute, nowValue)
+	scheduler := NewAlertScheduler(alertRandom{}, func() time.Time { return nowValue })
+	scheduler.SetSettings(settings)
+
+	state := scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 60000}, alertTestLibrary())
+	if state.Visible {
+		t.Fatal("alert visible during pause")
+	}
+	nowValue = nowValue.Add(5 * time.Minute)
+	state = scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 300000}, alertTestLibrary())
+	if state.Visible {
+		t.Fatal("alert still visible mid-pause")
+	}
+	if !settings.Paused(nowValue) {
+		t.Fatal("pause should still be active")
+	}
+}
+
+func Test_MNU_R05PauseExistsAsMenuDrivenControl(t *testing.T) {
+	// MNU-R05: the pause is a settings-level control with bounded duration.
+	nowValue := time.Unix(1000, 0)
+	settings := NewAlertSettings()
+	if settings.Paused(nowValue) {
+		t.Fatal("settings should not start paused")
+	}
+	settings.PauseFor(30*time.Minute, nowValue)
+	if !settings.Paused(nowValue.Add(time.Minute)) {
+		t.Fatal("pause not active after PauseFor")
+	}
+}
+
+func Test_MNU_R05cPauseExpiryResumesAsActivityReturn(t *testing.T) {
+	nowValue := time.Unix(1000, 0)
+	settings := NewAlertSettings()
+	settings.PauseFor(30*time.Minute, nowValue)
+	scheduler := NewAlertScheduler(alertRandom{}, func() time.Time { return nowValue })
+	scheduler.SetSettings(settings)
+	scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 60000}, alertTestLibrary())
+
+	// MNU-R05a/R05c: after the pause expires the schedule behaves as if the
+	// user had just returned from activity — an idle user gets the next alert.
+	nowValue = nowValue.Add(31 * time.Minute)
+	if settings.Paused(nowValue) {
+		t.Fatal("pause should have expired automatically")
+	}
+	state := scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 60000}, alertTestLibrary())
+	if !state.Visible {
+		t.Fatal("alerts should resume after pause expiry for an idle user")
+	}
+}
+
+func Test_MNU_R04MenuTestAlertImmediateRegardlessOfIdle(t *testing.T) {
+	nowValue := time.Unix(1000, 0)
+	settings := NewAlertSettings()
+	scheduler := NewAlertScheduler(alertRandom{}, func() time.Time { return nowValue })
+	scheduler.SetSettings(settings)
+	settings.RequestPreview()
+	// zero idle milliseconds — the alert must still fire immediately.
+	state := scheduler.Update(IdleStatus{Available: true, IdleMilliseconds: 0}, alertTestLibrary())
+	if !state.Visible {
+		t.Fatal("menu test alert should appear immediately regardless of idle time")
+	}
+}

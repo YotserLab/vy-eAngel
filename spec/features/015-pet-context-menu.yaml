@@ -1,7 +1,7 @@
 # Change to an existing spec. The domains stay the source of truth (current state);
 # this file records the delta. Removed rule IDs are never reused.
 feature: 015-pet-context-menu
-status: draft                 # draft | approved | done
+status: done              # draft | approved | done
 summary: Right-click context menu drawn inside the pet window with quick actions — test alert, copy reference, pause vigilance 30 minutes, pet the angel, about panel and exit — operable by mouse and keyboard.
 adds:
 - MNU-R01

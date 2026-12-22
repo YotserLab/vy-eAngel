@@ -56,6 +56,16 @@ func (ebitenInput) WindowPosition() (int, int) {
 	return ebiten.WindowPosition()
 }
 
+type keyProvider interface {
+	IsKeyPressed(key ebiten.Key) bool
+}
+
+type ebitenKeys struct{}
+
+func (ebitenKeys) IsKeyPressed(key ebiten.Key) bool {
+	return ebiten.IsKeyPressed(key)
+}
+
 type WindowPositioner interface {
 	SetWindowPosition(x, y int)
 }
@@ -107,6 +117,13 @@ type Game struct {
 	pressY      int
 	dragOffsetX int
 	dragOffsetY int
+	menu        *ContextMenu
+	menuHandler func(MenuAction)
+	affectionEnd int
+	aboutLines   []string
+	keys        keyProvider
+	rightHeld   bool
+	keyHeld     map[ebiten.Key]bool
 }
 
 func NewGame(screenW, screenH int, rng *rand.Rand) (*Game, error) {
@@ -116,6 +133,9 @@ func NewGame(screenW, screenH int, rng *rand.Rand) (*Game, error) {
 		resizer:    ebitenWindowResizer{},
 		input:      ebitenInput{},
 		monitor:    ebitenMonitor{index: -1},
+		menu:       NewContextMenu(DefaultMenuItems()),
+		keys:       ebitenKeys{},
+		keyHeld:    map[ebiten.Key]bool{},
 	}, nil
 }
 
@@ -144,6 +164,25 @@ func (g *Game) SetOpaqueBackground() {
 
 func (g *Game) SetMonitorIndex(index int) { g.monitor = ebitenMonitor{index: index} }
 
+func (g *Game) SetMenuHandler(handler func(MenuAction)) { g.menuHandler = handler }
+func (g *Game) Menu() *ContextMenu                      { return g.menu }
+
+// MNU-R07: affection is bounded — it ends after at most 180 updates and the
+// previous behavior resumes untouched, since the model state never changes.
+func (g *Game) StartAffection() {
+	g.affectionEnd = g.model.tick + 180
+}
+
+func (g *Game) AffectionActive() bool {
+	return g.affectionEnd != 0 && g.model.tick < g.affectionEnd
+}
+
+// MNU-R08: the about panel shows version and repository information until
+// dismissed with Escape or a click.
+func (g *Game) ShowAbout(lines []string) { g.aboutLines = lines }
+func (g *Game) AboutVisible() bool       { return len(g.aboutLines) > 0 }
+func (g *Game) DismissAbout()            { g.aboutLines = nil }
+
 func (g *Game) SetAlertAudio(audio AlertAudio)         { g.audio = audio }
 func (g *Game) SetWindowPercher(percher WindowPercher) { g.percher = percher }
 func (g *Game) AlertReference() string                 { return g.alert.Message.Reference }
@@ -163,10 +202,19 @@ func (g *Game) setAlertState(state desktop.AlertState) {
 	g.lastAlert = state.Visible
 	g.alert = state
 	g.alertRef.Store(state.Message.Reference)
+	g.applyCanvasSize()
+}
+
+// applyCanvasSize resizes the window for the current mode; the menu takes
+// precedence over the alert canvas while open (MNU-R02a).
+func (g *Game) applyCanvasSize() {
 	width, height := NormalCanvasWidth, NormalCanvasHeight
-	// DSK-R03
-	if state.Visible {
-		width, height = AlertCanvasWidth, AlertCanvasHeight
+	// DSK-R03 / ALT-R01: the alert canvas renders at 1.8x so text stays readable.
+	if g.alert.Visible {
+		width, height = AlertDisplayWidth, AlertDisplayHeight
+	}
+	if g.menu != nil && g.menu.IsOpen() {
+		width, height = MenuCanvasWidth, MenuCanvasHeight
 	}
 	if g.resizer != nil {
 		g.resizer.SetWindowSize(width, height)
@@ -175,6 +223,20 @@ func (g *Game) setAlertState(state desktop.AlertState) {
 	if g.model.ClampToCanvas(width, height) && g.positioner != nil {
 		syncWindowPosition(g.model, g.positioner)
 	}
+}
+
+func (g *Game) keyPressedEdge(keys keyProvider, key ebiten.Key) bool {
+	pressed := keys.IsKeyPressed(key)
+	held := g.keyHeld[key]
+	g.keyHeld[key] = pressed
+	return pressed && !held
+}
+
+func (g *Game) dispatchMenuAction(action MenuAction) {
+	if action == MenuActionNone || g.menuHandler == nil {
+		return
+	}
+	g.menuHandler(action)
 }
 
 func (g *Game) Update() error {
@@ -196,6 +258,77 @@ func (g *Game) Update() error {
 	// PET-R08
 	if input.IsMouseButtonPressed(ebiten.MouseButtonRight) && input.IsControlPressed() {
 		return ebiten.Termination
+	}
+
+	keysEarly := g.keys
+	if keysEarly == nil {
+		keysEarly = ebitenKeys{}
+	}
+
+	// MNU-R08: while the about panel is visible, Escape or any click
+	// dismisses it; other input is consumed by the panel.
+	if g.AboutVisible() {
+		dismiss := g.keyPressedEdge(keysEarly, ebiten.KeyEscape) ||
+			input.IsMouseButtonPressed(ebiten.MouseButtonLeft) ||
+			input.IsMouseButtonPressed(ebiten.MouseButtonRight)
+		if dismiss {
+			g.DismissAbout()
+		}
+		return nil
+	}
+
+	keys := g.keys
+	if keys == nil {
+		keys = ebitenKeys{}
+	}
+
+	// MNU-R01: plain right click toggles the menu (edge-triggered); it never
+	// closes the application.
+	rightPressed := input.IsMouseButtonPressed(ebiten.MouseButtonRight) && !input.IsControlPressed()
+	if rightPressed && !g.rightHeld && g.menu != nil {
+		g.menu.Toggle()
+		g.applyCanvasSize()
+	}
+	g.rightHeld = input.IsMouseButtonPressed(ebiten.MouseButtonRight)
+
+	if g.menu != nil && g.menu.IsOpen() {
+		g.menu.Tick()
+		cx, cy := input.CursorPosition()
+		// MNU-R02c: Escape closes the menu.
+		if g.keyPressedEdge(keys, ebiten.KeyEscape) {
+			g.menu.Close()
+			g.applyCanvasSize()
+			return nil
+		}
+		// MNU-R02b: keyboard navigation and activation.
+		if g.keyPressedEdge(keys, ebiten.KeyArrowDown) {
+			g.menu.Move(1)
+		}
+		if g.keyPressedEdge(keys, ebiten.KeyArrowUp) {
+			g.menu.Move(-1)
+		}
+		if g.keyPressedEdge(keys, ebiten.KeyEnter) {
+			g.dispatchMenuAction(g.menu.Activate())
+			g.applyCanvasSize()
+			return nil
+		}
+		if hovered := g.menu.ItemAt(cx, cy); hovered >= 0 {
+			g.menu.FocusAt(hovered)
+		}
+		if input.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
+			if hovered := g.menu.ItemAt(cx, cy); hovered >= 0 {
+				g.menu.FocusAt(hovered)
+				// MNU-R02c: selecting an item closes the menu.
+				g.dispatchMenuAction(g.menu.Activate())
+			} else {
+				// MNU-R02c: clicking outside the items closes the menu.
+				g.menu.Close()
+			}
+			g.applyCanvasSize()
+			return nil
+		}
+		// MNU-R02d: physics pause while the menu is open.
+		return nil
 	}
 
 	if input.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
@@ -240,6 +373,10 @@ func (g *Game) Update() error {
 		g.perching = false
 		g.model.ReleasePerch()
 	}
+	// MNU-R07: bounded affection expiry — the previous behavior state resumes.
+	if g.affectionEnd != 0 && g.model.tick >= g.affectionEnd {
+		g.affectionEnd = 0
+	}
 	g.model.Update()
 	syncWindowPosition(g.model, g.positioner)
 	return nil
@@ -251,24 +388,35 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		screen.Fill(color.RGBA{R: 168, G: 213, B: 240, A: 255})
 	}
 	wave, surprised, openWings := g.model.Reaction()
-	options := SceneOptions{Blinking: g.model.Blinking(), Wave: wave, Surprised: surprised, OpenWings: openWings, Action: g.model.CompanionAction()}
+	options := SceneOptions{Blinking: g.model.Blinking(), Wave: wave, Surprised: surprised, OpenWings: openWings, Action: g.model.CompanionAction(), Affection: g.AffectionActive()}
 	// CMP-R02
 	if cx, cy := g.input.CursorPosition(); cx >= -160 && cx <= WindowWidth+160 && cy >= -160 && cy <= WindowHeight+160 {
 		options.GazeX = clampFloat(float64(cx-48)/40, -2, 2)
 		options.GazeY = clampFloat(float64(cy-50)/40, -1.5, 1.5)
 	}
 	scene := BuildSceneWithOptions(g.model.state, g.model.tick, g.model.MirrorSprite(), g.alert.Visible, options)
-	DrawScene(screen, scene)
-	// DSK-R03
+	// ALT-R01: alert mode draws vector primitives and text scaled at the
+	// source, so everything stays crisp — no bitmap upscaling.
 	if g.alert.Visible {
-		DrawAlertMessage(screen, g.alert.PageText, g.alert.Message.Reference)
+		DrawSceneScaled(screen, scene, AlertRenderScale)
+		DrawAlertMessageScaled(screen, g.alert.PageText, g.alert.Message.Reference, AlertRenderScale)
+	} else {
+		DrawScene(screen, scene)
+	}
+	DrawMenu(screen, g.menu)
+	// MNU-R08: about panel drawn above everything else.
+	if g.AboutVisible() {
+		DrawAboutPanel(screen, g.aboutLines)
 	}
 }
 
 func (g *Game) Layout(outsideWidth, outsideHeight int) (int, int) {
+	if g.menu != nil && g.menu.IsOpen() {
+		return MenuCanvasWidth, MenuCanvasHeight
+	}
 	// DSK-R03
 	if g.alert.Visible {
-		return AlertCanvasWidth, AlertCanvasHeight
+		return AlertDisplayWidth, AlertDisplayHeight
 	}
 	return WindowWidth, WindowHeight
 }
