@@ -2,7 +2,7 @@
 
 ![vy-eAngel em ação](screenshot1.png)
 
-Anjo companheiro em vetor procedural para **desktop Linux** e **navegador (Chrome/Firefox)** — um mascote chibi que voa pela tela, reage ao mouse e ajuda na vigilância e na acessibilidade de leitura.
+Anjo companheiro em vetor procedural para **desktop Linux** e **navegador (Chrome/Firefox)** — um mascote chibi que voa pela tela, reage ao mouse e traz alertas bíblicos de vigília por ociosidade e leitura acessível de artigos com narração em voz alta.
 
 ## Desktop pet (Linux e Windows)
 
@@ -67,4 +67,4 @@ O projeto usa [vy-spec](../../IDEs/skills/vy-spec): todo comportamento relevante
 
 ## Licença
 
-A definir.
+MIT.
