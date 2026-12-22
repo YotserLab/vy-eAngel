@@ -138,6 +138,7 @@ type Game struct {
 	infoQueue        []string
 	updateAvailableFn func() bool
 	updateShown       bool
+	aboutClickHeld    bool
 	keys        keyProvider
 	rightHeld   bool
 	keyHeld     map[ebiten.Key]bool
@@ -356,17 +357,25 @@ func (g *Game) Update() error {
 	}
 
 	// MNU-R08: while the about panel is visible, Escape or any click
-	// dismisses it; other input is consumed by the panel.
+	// dismisses it; other input is consumed by the panel. The click must be
+	// edge-detected — the press that selected the menu item spans several
+	// frames and would otherwise dismiss the panel instantly.
 	if g.AboutVisible() {
-		dismiss := g.keyPressedEdge(keysEarly, ebiten.KeyEscape) ||
-			input.IsMouseButtonPressed(ebiten.MouseButtonLeft) ||
+		clickHeld := input.IsMouseButtonPressed(ebiten.MouseButtonLeft) ||
 			input.IsMouseButtonPressed(ebiten.MouseButtonRight)
+		clickEdge := clickHeld && !g.aboutClickHeld
+		g.aboutClickHeld = clickHeld
+		dismiss := g.keyPressedEdge(keysEarly, ebiten.KeyEscape) || clickEdge
 		if dismiss {
 			g.DismissAbout()
 			g.applyCanvasSize()
 		}
 		return nil
 	}
+	// keep the edge baseline in sync while the panel is closed so the first
+	// frame after opening never counts as a fresh click
+	g.aboutClickHeld = input.IsMouseButtonPressed(ebiten.MouseButtonLeft) ||
+		input.IsMouseButtonPressed(ebiten.MouseButtonRight)
 
 	keys := g.keys
 	if keys == nil {

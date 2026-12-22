@@ -479,3 +479,34 @@ func Test_MNU_R08AboutPanelShowsAndDismisses(t *testing.T) {
 		t.Fatal("about panel should be dismissed by click")
 	}
 }
+
+func Test_MNU_R08AboutSurvivesTheOpeningClick(t *testing.T) {
+	// MNU-R08 regression: the click that selects "Sobre" in the menu spans
+	// several frames; the panel must stay visible until a NEW click edge.
+	g := &Game{model: newTestModel(800, 600), input: &fakeInput{leftPressed: true}, positioner: &ignoredPositioner{}, menu: NewContextMenu(DefaultMenuItems()), keyHeld: map[ebiten.Key]bool{}}
+	// frame 0: the menu click happens — menu processing activates the panel
+	// mid-frame while the baseline is synced in the not-visible path
+	input := &fakeInput{leftPressed: true}
+	g.input = input
+	_ = g.Update()
+	g.ShowAbout([]string{"vy-eAngel", "v0.3.0"})
+	// frames 1-3: the opening click is still physically held
+	for i := 0; i < 3; i++ {
+		_ = g.Update()
+		if !g.AboutVisible() {
+			t.Fatalf("about dismissed on held-click frame %d", i)
+		}
+	}
+	// button released
+	g.input = &fakeInput{}
+	_ = g.Update()
+	if !g.AboutVisible() {
+		t.Fatal("about must survive until a new click")
+	}
+	// a fresh click edge dismisses
+	g.input = &fakeInput{leftPressed: true}
+	_ = g.Update()
+	if g.AboutVisible() {
+		t.Fatal("a fresh click must dismiss the about panel")
+	}
+}
