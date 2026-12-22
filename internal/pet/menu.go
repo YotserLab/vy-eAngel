@@ -217,23 +217,30 @@ func (m *ContextMenu) FocusAt(index int) {
 
 // MNU-R02a: procedural vector rendering, no external assets.
 func DrawMenu(dst *ebiten.Image, m *ContextMenu) {
+	DrawMenuScaled(dst, m, 1)
+}
+
+// DrawMenuScaled renders the menu with geometry and font rasterized at the
+// final display size — the same crisp-scaling approach as the alert mode.
+func DrawMenuScaled(dst *ebiten.Image, m *ContextMenu, scale float64) {
 	if m == nil || !m.open {
 		return
 	}
+	sc := func(v float64) float32 { return float32(v * scale) }
 	panel := color.RGBA{R: 20, G: 26, B: 44, A: 235}
 	highlight := color.RGBA{R: 78, G: 108, B: 184, A: 255}
 	rowBg := color.RGBA{R: 34, G: 42, B: 66, A: 255}
 	fg := color.RGBA{R: 238, G: 242, B: 252, A: 255}
 	titleColor := color.RGBA{R: 255, G: 218, B: 92, A: 255}
 
-	vector.DrawFilledRect(dst, 0, 0, MenuCanvasWidth, float32(m.Height()), panel, false)
-	vector.StrokeRect(dst, 1, 1, MenuCanvasWidth-2, float32(m.Height())-2, 1, highlight, false)
+	vector.DrawFilledRect(dst, 0, 0, sc(MenuCanvasWidth), sc(float64(m.Height())), panel, false)
+	vector.StrokeRect(dst, sc(1), sc(1), sc(MenuCanvasWidth-2), sc(float64(m.Height())-2), float32(scale), highlight, false)
 
-	face := alertTextFace(8)
-	titleFace := alertTextFace(9)
-	titleY := float32(menuPaddingTop) - 14
+	face := alertTextFace(8 * scale)
+	titleFace := alertTextFace(9 * scale)
+	titleY := float32(menuPaddingTop)*float32(scale) - 14*float32(scale)
 	op := &text.DrawOptions{}
-	op.GeoM.Translate(menuPaddingX, float64(titleY))
+	op.GeoM.Translate(menuPaddingX*scale, float64(titleY))
 	op.ColorScale.ScaleWithColor(titleColor)
 	text.Draw(dst, "vy-eAngel", titleFace, op)
 
@@ -244,17 +251,17 @@ func DrawMenu(dst *ebiten.Image, m *ContextMenu) {
 		if i == m.focus {
 			bg = highlight
 		}
-		vector.DrawFilledRect(dst, x, y, w, h, bg, false)
+		vector.DrawFilledRect(dst, sc(float64(x)), sc(float64(y)), sc(float64(w)), sc(float64(h)), bg, false)
 		itemOp := &text.DrawOptions{}
-		itemOp.GeoM.Translate(float64(x+6), float64(y+5))
+		itemOp.GeoM.Translate(float64(x+6)*scale, float64(y+5)*scale)
 		itemOp.ColorScale.ScaleWithColor(fg)
 		text.Draw(dst, item.Label, face, itemOp)
 	}
 
 	if feedback := m.Feedback(); feedback != "" {
 		fbOp := &text.DrawOptions{}
-		fbOp.GeoM.Translate(menuPaddingX, float64(m.Height())-14)
+		fbOp.GeoM.Translate(menuPaddingX*scale, float64(m.Height())*scale-14*scale)
 		fbOp.ColorScale.ScaleWithColor(titleColor)
-		text.Draw(dst, feedback, alertTextFace(6.5), fbOp)
+		text.Draw(dst, feedback, alertTextFace(6.5*scale), fbOp)
 	}
 }

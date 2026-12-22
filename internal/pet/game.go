@@ -143,6 +143,20 @@ func NewGame(screenW, screenH int, rng *rand.Rand) (*Game, error) {
 	}, nil
 }
 
+// menuScale adapts the menu to the monitor resolution: floor of 1.25x for
+// readability (the 8pt base font is small even on 1080p), scaling up with
+// screen height and capped at 2.5x.
+func (g *Game) menuScale() float64 {
+	scale := float64(g.model.screenH) / 1080.0
+	if scale < 1.25 {
+		scale = 1.25
+	}
+	if scale > 2.5 {
+		scale = 2.5
+	}
+	return scale
+}
+
 func (g *Game) syncScreenSize() {
 	monitor := g.monitor
 	if monitor == nil {
@@ -232,7 +246,8 @@ func (g *Game) applyCanvasSize() {
 		width, height = AlertDisplayWidth, AlertDisplayHeight
 	}
 	if g.menu != nil && g.menu.IsOpen() {
-		width, height = MenuCanvasWidth, g.menu.Height()
+		scale := g.menuScale()
+		width, height = int(float64(MenuCanvasWidth)*scale), int(float64(g.menu.Height())*scale)
 	}
 	if g.resizer != nil {
 		g.resizer.SetWindowSize(width, height)
@@ -321,6 +336,8 @@ func (g *Game) Update() error {
 	if g.menu != nil && g.menu.IsOpen() {
 		g.menu.Tick()
 		cx, cy := input.CursorPosition()
+		scale := g.menuScale()
+		cx, cy = int(float64(cx)/scale), int(float64(cy)/scale)
 		// MNU-R02c: Escape closes the menu.
 		if g.keyPressedEdge(keys, ebiten.KeyEscape) {
 			g.menu.Close()
@@ -447,7 +464,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 			DrawPlaque(screen, g.focus.Display(), g.focus.Paused())
 		}
 	}
-	DrawMenu(screen, g.menu)
+	DrawMenuScaled(screen, g.menu, g.menuScale())
 	// MNU-R08: about panel drawn above everything else.
 	if g.AboutVisible() {
 		DrawAboutPanel(screen, g.aboutLines)
@@ -456,7 +473,8 @@ func (g *Game) Draw(screen *ebiten.Image) {
 
 func (g *Game) Layout(outsideWidth, outsideHeight int) (int, int) {
 	if g.menu != nil && g.menu.IsOpen() {
-		return MenuCanvasWidth, g.menu.Height()
+		scale := g.menuScale()
+		return int(float64(MenuCanvasWidth) * scale), int(float64(g.menu.Height()) * scale)
 	}
 	// DSK-R03
 	if g.alert.Visible {

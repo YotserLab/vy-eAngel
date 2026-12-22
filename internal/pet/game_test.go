@@ -266,8 +266,11 @@ func Test_MNU_R01RightClickTogglesMenuWithoutExiting(t *testing.T) {
 	if !game.menu.IsOpen() {
 		t.Fatal("right click must open the menu")
 	}
-	if resizer.width != MenuCanvasWidth || resizer.height != MenuHeight(len(DefaultMenuItems())) {
-		t.Fatalf("window must resize to menu canvas, got %dx%d", resizer.width, resizer.height)
+	scale := game.menuScale()
+	wantW := int(float64(MenuCanvasWidth) * scale)
+	wantH := int(float64(MenuHeight(len(DefaultMenuItems()))) * scale)
+	if resizer.width != wantW || resizer.height != wantH {
+		t.Fatalf("window must resize to scaled menu canvas %dx%d, got %dx%d", wantW, wantH, resizer.width, resizer.height)
 	}
 	// holding the button must not toggle repeatedly
 	if err := game.Update(); err != nil {
