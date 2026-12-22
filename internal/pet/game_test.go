@@ -387,8 +387,10 @@ func Test_MNU_R02cClickItemActivatesAndCloses(t *testing.T) {
 	input.rightPressed = false
 	x, y, w, h := RowBounds(0)
 	input.leftPressed = true
-	input.cursorX = int(x + w/2)
-	input.cursorY = int(y + h/2)
+	// clicks arrive in window coordinates — logical row center scaled up
+	scale := game.menuScale()
+	input.cursorX = int((x + w/2) * float32(scale))
+	input.cursorY = int((y + h/2) * float32(scale))
 	if err := game.Update(); err != nil {
 		t.Fatal(err)
 	}

@@ -154,7 +154,8 @@ func (g *Game) menuScale() float64 {
 	if scale > 2.5 {
 		scale = 2.5
 	}
-	return scale
+	// user-tuned: 50% above the original automatic sizing
+	return scale * 1.5
 }
 
 func (g *Game) syncScreenSize() {
