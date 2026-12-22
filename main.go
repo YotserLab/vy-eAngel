@@ -529,7 +529,7 @@ func isGraphicsInitError(err error) bool {
 
 var panelURL string
 
-const version = "0.3.0"
+const version = "0.3.1"
 
 func main() {
 	// Fatal startup errors are invisible when the binary is launched without a
