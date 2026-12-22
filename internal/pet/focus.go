@@ -156,10 +156,10 @@ func (c *FocusController) Display() string {
 // quitting the application discards any active session.
 // Plaque geometry inside the normal canvas (POM-R02a/POM-R02c).
 const (
-	plaqueX      = 24.0
-	plaqueY      = 96.0
-	plaqueWidth  = 48.0
-	plaqueHeight = 13.0
+	plaqueX      = 6.0
+	plaqueY      = 92.0
+	plaqueWidth  = 84.0
+	plaqueHeight = 18.0
 )
 
 func PlaqueContains(x, y int) bool {
@@ -178,9 +178,9 @@ func DrawPlaque(dst *ebiten.Image, display string, paused bool) {
 	vector.DrawFilledRect(dst, plaqueX, plaqueY, plaqueWidth, plaqueHeight, bg, false)
 	vector.StrokeRect(dst, plaqueX+0.5, plaqueY+0.5, plaqueWidth-1, plaqueHeight-1, 1, border, false)
 
-	face := alertTextFace(7)
+	face := alertTextFace(11)
 	op := &text.DrawOptions{}
-	op.GeoM.Translate(plaqueX+plaqueWidth/2, plaqueY+3)
+	op.GeoM.Translate(plaqueX+plaqueWidth/2, plaqueY+3.5)
 	op.ColorScale.ScaleWithColor(fg)
 	op.PrimaryAlign = text.AlignCenter
 	text.Draw(dst, display, face, op)
