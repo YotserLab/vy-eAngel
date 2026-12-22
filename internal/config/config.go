@@ -24,6 +24,9 @@ type Config struct {
 	ReminderLeadMinutes int `json:"reminder_lead_minutes"`
 	ReminderICSPaths  []string `json:"reminder_ics_paths"`
 	Reminders         []LocalReminder `json:"reminders"`
+	// WEB-R08: inverted so configs predating the field default to enabled.
+	WebDisabled bool `json:"web_disabled"`
+	WebPort     int  `json:"web_port"`
 }
 
 // REM-R03: local reminders declared in the configuration file.
@@ -35,7 +38,7 @@ type LocalReminder struct {
 
 func Default() Config {
 	// INT-R01
-	return Config{AlertsEnabled: true, IdleThresholdMS: 60000, Frequency: "sparse", ThemeFilter: "all", Volume: 0.5, Monitor: -1, QuietStart: "22:00", QuietEnd: "07:00", FocusMinutes: 25, BreakMinutes: 5, LongBreakMinutes: 15}
+	return Config{AlertsEnabled: true, IdleThresholdMS: 60000, Frequency: "sparse", ThemeFilter: "all", Volume: 0.5, Monitor: -1, QuietStart: "22:00", QuietEnd: "07:00", FocusMinutes: 25, BreakMinutes: 5, LongBreakMinutes: 15, WebPort: 8461}
 }
 
 func Valid(c Config) bool {
@@ -84,6 +87,10 @@ func Load(path string) Config {
 	// reminder lead must be a sane non-negative number
 	if c.ReminderLeadMinutes < 0 || c.ReminderLeadMinutes > 120 {
 		c.ReminderLeadMinutes = 0
+	}
+	// WEB-R01: panel port falls back to the default when absent or invalid
+	if c.WebPort < 1024 || c.WebPort > 65535 {
+		c.WebPort = 8461
 	}
 	return c
 }

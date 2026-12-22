@@ -53,10 +53,10 @@ func TestMenuToggleOpensAndClosesWithoutExiting(t *testing.T) {
 func TestMenuHasExactlyTheSpecifiedActions(t *testing.T) {
 	// MNU-R03
 	items := DefaultMenuItems()
-	if len(items) != 7 {
-		t.Fatalf("menu has %d items, want 7", len(items))
+	if len(items) != 8 {
+		t.Fatalf("menu has %d items, want 8", len(items))
 	}
-	want := []MenuAction{MenuActionTestAlert, MenuActionCopyReference, MenuActionPause30, MenuActionFocusSubmenu, MenuActionPet, MenuActionAbout, MenuActionExit}
+	want := []MenuAction{MenuActionTestAlert, MenuActionCopyReference, MenuActionPause30, MenuActionFocusSubmenu, MenuActionWebPanel, MenuActionPet, MenuActionAbout, MenuActionExit}
 	for i, w := range want {
 		if items[i].Action != w {
 			t.Errorf("item %d action = %v, want %v", i, items[i].Action, w)
@@ -72,7 +72,7 @@ func TestMenuNavigationWrapsAround(t *testing.T) {
 		t.Fatal("focus starts at first item")
 	}
 	m.Move(-1)
-	if m.FocusIndex() != 6 {
+	if m.FocusIndex() != 7 {
 		t.Fatalf("moving up from first wraps to last, got %d", m.FocusIndex())
 	}
 	m.Move(1)
@@ -89,7 +89,7 @@ func TestMenuActivateReturnsActionAndCloses(t *testing.T) {
 	// MNU-R02c
 	m := newTestMenu()
 	m.Toggle()
-	m.Move(4)
+	m.Move(5)
 	action := m.Activate()
 	if action != MenuActionPet {
 		t.Fatalf("action = %v, want MenuActionPet", action)
@@ -138,7 +138,7 @@ func Test_MNU_R09FocusSubmenuDrillsInAndBack(t *testing.T) {
 	m := newTestMenu()
 	m.SetFocusSubmenu(FocusSubmenuItems(25, 5, false))
 	m.Toggle()
-	// navigate to "Tempo de foco" (index 3) and activate
+	// navigate to "Tempo de foco", "Painel de controle" (index 3) and activate
 	m.Move(3)
 	action := m.Activate()
 	if action != MenuActionNone {
@@ -188,10 +188,13 @@ func Test_MNU_R03TopLevelItemsExactlyAsSpecified(t *testing.T) {
 	for _, item := range DefaultMenuItems() {
 		labels = append(labels, item.Label)
 	}
-	if len(labels) != 7 {
-		t.Fatalf("top level has %d items, want 7", len(labels))
+	if len(labels) != 8 {
+		t.Fatalf("top level has %d items, want 8", len(labels))
 	}
 	if labels[3] != "Tempo de foco" {
 		t.Fatalf("fourth item = %q, want focus time", labels[3])
+	}
+	if labels[4] != "Painel de controle" {
+		t.Fatalf("fifth item = %q, want control panel", labels[4])
 	}
 }

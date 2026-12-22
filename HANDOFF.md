@@ -95,4 +95,4 @@ uv run /var/home/can/.var/app/ai.devin.Desktop/config/devin/skills/vy-spec/scrip
 
 ## Estado atual
 
-Feature 018-scheduled-reminders FINISHED (54 tasks, 166 rules). Lembretes via ICS (evolution-data-server/Google-GNOME) + locais no config. Próximo: validação do usuário.
+Feature 019-web-panel FINISHED (58 tasks, 176 rules). Painel web em http://127.0.0.1:8461 — CRUD de lembretes, configs, status ao vivo, hot reload. Pendente: validação do usuário (lembretes, painel, travessia de monitores).

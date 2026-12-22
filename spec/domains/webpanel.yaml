@@ -1,0 +1,53 @@
+domain: webpanel
+prefix: WEB
+summary: Local web control panel — an embedded HTTP server bound to loopback only, serving a single vanilla HTML page for full management of reminders, focus durations and general configuration, with live status and hot reload.
+entities:
+  PanelServer:
+  - bind_address
+  - port
+  - enabled
+  ConfigWriteRequest:
+  - section
+  - payload
+states:
+  PanelServer: stopped -> serving -> stopped
+permissions:
+  user:
+  - manage_configuration
+rules:
+  WEB-R01: The panel server listens exclusively on the loopback address 127.0.0.1, never on external interfaces, on a configurable port defaulting to 8461; a port already in use degrades non-fatally and the pet keeps running without the panel.
+  WEB-R02: The context menu exposes a control panel item that opens the panel URL in the default browser; opening failures degrade non-fatally.
+  WEB-R03: The panel lists, adds, edits and removes local reminders — time in HH:MM, message and recurrence — persisting every change immediately to the configuration file through the same validation rules as the loader.
+  WEB-R04: The panel edits focus configuration — focus, break and long-break minutes — persisting immediately with the same per-field fallback validation.
+  WEB-R05: The panel edits general configuration — sound volume, alert frequency, monitor selection and idle threshold — persisting immediately.
+  WEB-R06: The panel shows live status — the next upcoming calendar events and the current focus session state — refreshed from a read-only JSON endpoint.
+  WEB-R07: The application hot-reloads the configuration file when it changes on disk, regardless of whether the write came from the panel or manual editing; malformed intermediate states are ignored non-fatally keeping the last valid configuration.
+  WEB-R08: The server is enabled by default and can be disabled through configuration; when disabled no socket is opened at all.
+  WEB-R09: The panel page and its assets are embedded in the binary via go:embed as a single dependency-free HTML page; no external CDN, framework or network resource is ever referenced.
+  WEB-R10: All mutating endpoints reject cross-origin browser requests by requiring a same-origin check, and no endpoint ever executes shell commands or exposes file system paths beyond the configuration itself.
+use_cases:
+  WEB-UC01:
+    priority: P1
+    story: User manages local reminders through the browser panel
+    rules: [WEB-R01, WEB-R03, WEB-R09, WEB-R10]
+    acceptance:
+      - "Given the panel is open, when the user adds a reminder at 18:30, then the config file contains it and the scheduler fires it"
+      - "Given a malformed time input, when saving, then the panel rejects it without corrupting the config file"
+  WEB-UC02:
+    priority: P1
+    story: User tunes focus and general settings without editing JSON by hand
+    rules: [WEB-R04, WEB-R05, WEB-R07]
+    acceptance:
+      - "Given the panel is open, when the user changes focus minutes to 50 and saves, then the next pomodoro uses 50 minutes without restarting the app"
+      - "Given the config file edited externally, when it is saved, then the running app picks up the change"
+  WEB-UC03:
+    priority: P2
+    story: User opens the panel from the pet menu and inspects live status
+    rules: [WEB-R02, WEB-R06, WEB-R08]
+    acceptance:
+      - "Given the pet is running, when the user clicks the panel menu item, then the browser opens the panel showing upcoming events"
+      - "Given the server is disabled in config, when the app starts, then no port is bound"
+edge_cases:
+  - "Port already bound by another application -> WEB-R01"
+  - "Config written while being hot-reloaded -> WEB-R07"
+  - "Browser sends cross-origin form posts -> WEB-R10"

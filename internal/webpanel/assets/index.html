@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>vy-eAngel — Painel</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:640px;margin:24px auto;padding:0 16px;background:#1a1b26;color:#c0caf5}
+h1{font-size:20px}h2{font-size:15px;margin-top:28px;color:#7aa2f7}
+input,select{background:#24283b;color:#c0caf5;border:1px solid #3b4261;border-radius:4px;padding:6px}
+button{background:#7aa2f7;color:#1a1b26;border:0;border-radius:4px;padding:6px 12px;cursor:pointer}
+button.del{background:#f7768e}
+table{width:100%;border-collapse:collapse}td{padding:4px;border-bottom:1px solid #3b4261}
+.err{color:#f7768e}.ok{color:#9ece6a}
+</style>
+</head>
+<body>
+<h1>vy-eAngel — Painel de controle</h1>
+<div id="status"></div>
+<h2>Lembretes locais</h2>
+<table id="reminders"></table>
+<div>
+<input id="rTime" placeholder="HH:MM" size="5">
+<input id="rMsg" placeholder="Mensagem" size="24">
+<select id="rRec"><option value="">único</option><option value="daily">diário</option><option value="weekly">semanal</option></select>
+<button onclick="addReminder()">Adicionar</button>
+</div>
+<h2>Foco</h2>
+<div>
+Foco <input id="fMin" type="number" size="3" style="width:4em"> min
+Pausa <input id="bMin" type="number" style="width:4em"> min
+Pausa longa <input id="lMin" type="number" style="width:4em"> min
+<button onclick="saveFocus()">Salvar</button>
+</div>
+<h2>Geral</h2>
+<div>
+Volume <input id="vol" type="range" min="0" max="100" style="width:8em">
+Frequência <select id="freq"><option>sparse</option><option>normal</option><option>frequent</option></select>
+Monitor <input id="mon" type="number" style="width:4em">
+<button onclick="saveGeneral()">Salvar</button>
+</div>
+<h2>Próximos eventos</h2>
+<table id="events"></table>
+<div id="msg"></div>
+<script>
+const H={'Content-Type':'application/json','X-Requested-With':'fetch'};
+async function load(){
+ const cfg=await(await fetch('/api/config')).json();
+ window._cfg=cfg;
+ renderReminders(cfg.reminders||[]);
+ fMin.value=cfg.focus_minutes;bMin.value=cfg.break_minutes;lMin.value=cfg.long_break_minutes;
+ vol.value=(cfg.volume||0)*100;freq.value=cfg.frequency;mon.value=cfg.monitor;
+ const st=await(await fetch('/api/status')).json();
+ events.innerHTML=(st.upcoming_events||[]).map(e=>`<tr><td>${e.start}</td><td>${e.summary}</td></tr>`).join('')||'<tr><td>nenhum</td></tr>';
+ status.innerHTML=st.focus&&st.focus.active?`Sessão ativa: ${st.focus.label} — ${st.focus.remaining}`:'';
+}
+function renderReminders(rs){
+ reminders.innerHTML=rs.map((r,i)=>`<tr><td>${r.time}</td><td>${r.message}</td><td>${r.recurrence||'único'}</td><td><button class="del" onclick="delReminder(${i})">remover</button></td></tr>`).join('')||'<tr><td>nenhum lembrete</td></tr>';
+}
+async function save(patch){
+ const r=await fetch('/api/config',{method:'POST',headers:H,body:JSON.stringify(patch)});
+ if(r.ok){msg.innerHTML='<span class="ok">salvo</span>';load()}else{msg.innerHTML='<span class="err">'+await r.text()+'</span>'}
+}
+function addReminder(){
+ if(!/^\d{2}:\d{2}$/.test(rTime.value)){msg.innerHTML='<span class="err">hora inválida — use HH:MM</span>';return}
+ const rs=(window._cfg.reminders||[]).concat([{time:rTime.value,message:rMsg.value,recurrence:rRec.value}]);
+ save({reminders:rs});
+}
+function delReminder(i){
+ const rs=(window._cfg.reminders||[]).slice();rs.splice(i,1);
+ save({reminders:rs});
+}
+function saveFocus(){save({focus_minutes:+fMin.value,break_minutes:+bMin.value,long_break_minutes:+lMin.value})}
+function saveGeneral(){save({volume:+vol.value/100,frequency:freq.value,monitor:+mon.value})}
+load();setInterval(load,30000);
+</script>
+</body>
+</html>

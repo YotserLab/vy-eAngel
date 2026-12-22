@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -22,6 +24,7 @@ import (
 	"github.com/yotserlab/vy-eangel/internal/pet"
 	"github.com/yotserlab/vy-eangel/internal/reminders"
 	"github.com/yotserlab/vy-eangel/internal/tray"
+	"github.com/yotserlab/vy-eangel/internal/webpanel"
 	"github.com/yotserlab/vy-eangel/internal/window"
 )
 
@@ -79,6 +82,14 @@ func run(args []string) error {
 
 	configPath, _ := config.Path()
 	cfg := config.Load(configPath)
+	// WEB-R07: shared configuration cell — the hot-reload watcher and the
+	// web panel mutate it, and closures read the current snapshot.
+	var cfgMu sync.RWMutex
+	currentCfg := func() config.Config {
+		cfgMu.RLock()
+		defer cfgMu.RUnlock()
+		return cfg
+	}
 	alertSettings := desktop.NewAlertSettings()
 	applyProfile := func() {
 		min, max := 120*time.Second, 300*time.Second
@@ -167,6 +178,23 @@ func run(args []string) error {
 			game.Focus().StartStopwatch()
 		case pet.MenuActionStopFocus:
 			game.Focus().Stop()
+		case pet.MenuActionWebPanel:
+			// WEB-R02: open the panel in the default browser; failures degrade non-fatally.
+			if panelURL != "" {
+				for _, candidate := range []string{"xdg-open", "gio"} {
+					if path, err := exec.LookPath(candidate); err == nil {
+						var cmd *exec.Cmd
+						if candidate == "gio" {
+							cmd = exec.Command(path, "open", panelURL)
+						} else {
+							cmd = exec.Command(path, panelURL)
+						}
+						if err := cmd.Start(); err == nil {
+							break
+						}
+					}
+				}
+			}
 		}
 	})
 	game.SetFocusDurations(cfg.FocusMinutes, cfg.BreakMinutes, cfg.LongBreakMinutes)
@@ -174,22 +202,24 @@ func run(args []string) error {
 	game.SetMonitorDetector(desktop.DetectMonitorLayout)
 
 	// REM-R01/REM-R02: reminders from ICS calendars and local config.
+	var reminderWatcher *reminders.Watcher
 	{
 		home, _ := os.UserHomeDir()
 		paths := reminders.DefaultICSSearchPaths(home, cfg.ReminderICSPaths)
-		watcher := reminders.NewWatcher(paths, time.Now)
+		reminderWatcher = reminders.NewWatcher(paths, time.Now)
 		scheduler := reminders.NewScheduler(cfg.ReminderLeadMinutes, time.Now)
 		game.SetReminderChecker(func() string {
 			// REM-R07: vigilance pause suppresses reminder alerts too.
 			if alertSettings.Paused(time.Now()) {
 				return ""
 			}
-			watcher.RefreshPaths(reminders.DefaultICSSearchPaths(home, cfg.ReminderICSPaths))
-			if text, fire := scheduler.Due(watcher.Events()); fire {
+			c := currentCfg()
+			reminderWatcher.RefreshPaths(reminders.DefaultICSSearchPaths(home, c.ReminderICSPaths))
+			if text, fire := scheduler.Due(reminderWatcher.Events()); fire {
 				return text
 			}
-			local := make([]reminders.LocalReminder, 0, len(cfg.Reminders))
-			for _, r := range cfg.Reminders {
+			local := make([]reminders.LocalReminder, 0, len(c.Reminders))
+			for _, r := range c.Reminders {
 				local = append(local, reminders.LocalReminder{Time: r.Time, Message: r.Message, Recurrence: r.Recurrence})
 			}
 			if text, fire := scheduler.DueLocal(local); fire {
@@ -198,6 +228,66 @@ func run(args []string) error {
 			return ""
 		})
 	}
+
+	// WEB-R01/WEB-R08: loopback-only control panel, enabled by default.
+	if !cfg.WebDisabled {
+		store := webpanel.FileConfigStore{Path: configPath}
+		status := func() webpanel.Status {
+			st := webpanel.Status{}
+			now := time.Now()
+			for _, ev := range reminderWatcher.Events() {
+				for _, start := range ev.Occurrences(now, 8*24*time.Hour) {
+					if start.Before(now) {
+						continue
+					}
+					st.UpcomingEvents = append(st.UpcomingEvents, webpanel.EventStatus{Summary: ev.Summary, Start: start.Format("02/01 15:04")})
+					break
+				}
+				if len(st.UpcomingEvents) >= 8 {
+					break
+				}
+			}
+			if game.Focus().Active() {
+				st.Focus = webpanel.FocusStatus{Active: true, Label: game.Focus().Kind().Label(), Remaining: game.Focus().Display()}
+			}
+			return st
+		}
+		panel := webpanel.New(cfg.WebPort, store.Read, store.Write, status)
+		if err := panel.Start(); err != nil {
+			// WEB-R01: occupied port degrades non-fatally.
+			log.Printf("web panel unavailable: %v", err)
+		} else {
+			defer panel.Stop()
+			log.Printf("web panel at %s", panel.URL())
+			panelURL = panel.URL()
+		}
+	}
+
+	// WEB-R07: hot reload — pick up config changes from the panel or
+	// manual editing, ignoring malformed intermediate states.
+	go func() {
+		var lastMod time.Time
+		if fi, err := os.Stat(configPath); err == nil {
+			lastMod = fi.ModTime()
+		}
+		for range time.Tick(3 * time.Second) {
+			fi, err := os.Stat(configPath)
+			if err != nil || !fi.ModTime().After(lastMod) {
+				continue
+			}
+			lastMod = fi.ModTime()
+			next := config.Load(configPath)
+			data, rerr := os.ReadFile(configPath)
+			if rerr != nil || !json.Valid(data) {
+				continue
+			}
+			cfgMu.Lock()
+			cfg = next
+			cfgMu.Unlock()
+			applyProfile()
+			game.SetFocusDurations(next.FocusMinutes, next.BreakMinutes, next.LongBreakMinutes)
+		}
+	}()
 
 	// DSK-R08
 	// DSK-R10
@@ -298,6 +388,8 @@ func isGraphicsInitError(err error) bool {
 	}
 	return false
 }
+
+var panelURL string
 
 const version = "0.2.2"
 

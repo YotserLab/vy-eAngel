@@ -703,3 +703,50 @@ T54:
   files:
   - internal/reminders/ics.go
   - internal/reminders/ics_test.go
+T55:
+  status: done
+  title: Panel HTTP server skeleton with embedded page
+  story: WEB-UC01
+  rules: [WEB-R01, WEB-R08, WEB-R09, WEB-R10]
+  depends_on: [T53]
+  files:
+  - internal/webpanel/server.go
+  - internal/webpanel/server_test.go
+  - internal/webpanel/assets/index.html
+  - internal/config/config.go
+  - main.go
+T56:
+  status: done
+  title: Reminders CRUD endpoints and panel page
+  story: WEB-UC01
+  rules: [WEB-R03]
+  depends_on: [T55]
+  files:
+  - internal/webpanel/server.go
+  - internal/webpanel/server_test.go
+  - internal/webpanel/assets/index.html
+T57:
+  status: done
+  title: Focus and general config editing with hot reload
+  story: WEB-UC02
+  rules: [WEB-R04, WEB-R05, WEB-R07]
+  depends_on: [T55]
+  files:
+  - internal/webpanel/server.go
+  - internal/webpanel/server_test.go
+  - internal/webpanel/assets/index.html
+  - internal/config/config.go
+  - main.go
+T58:
+  status: done
+  title: Live status endpoint and menu integration
+  story: WEB-UC03
+  rules: [WEB-R02, WEB-R06]
+  depends_on: [T56]
+  files:
+  - internal/webpanel/server.go
+  - internal/webpanel/server_test.go
+  - internal/webpanel/assets/index.html
+  - internal/menu/menu.go
+  - internal/pet/game.go
+  - main.go

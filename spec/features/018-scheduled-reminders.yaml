@@ -1,7 +1,7 @@
 # Change to an existing spec. The domains stay the source of truth (current state);
 # this file records the delta. Removed rule IDs are never reused.
 feature: 018-scheduled-reminders
-status: approved               # draft | approved | done
+status: done               # draft | approved | done
 summary: Scheduled reminders — trumpet alerts for calendar events read from evolution-data-server ICS files (including Google-synced calendars once GNOME syncs them) plus local config-file reminders, with lead-time configuration, basic recurrence and non-fatal degradation.
 adds:
 - REM-R01

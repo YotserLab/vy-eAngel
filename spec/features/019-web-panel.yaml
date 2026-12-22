@@ -1,0 +1,26 @@
+feature: 019-web-panel
+status: done
+summary: Local web control panel — embedded loopback-only HTTP server with a single vanilla embedded HTML page managing reminders CRUD, focus and general configuration, live status endpoint, hot reload of config changes, and a menu item opening the panel in the default browser.
+adds:
+- WEB-R01
+- WEB-R02
+- WEB-R03
+- WEB-R04
+- WEB-R05
+- WEB-R06
+- WEB-R07
+- WEB-R08
+- WEB-R09
+- WEB-R10
+changes:
+- MNU-R03
+removes: []
+use_cases:
+- WEB-UC01
+- WEB-UC02
+- WEB-UC03
+tasks:
+- T55
+- T56
+- T57
+- T58

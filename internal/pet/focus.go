@@ -23,6 +23,20 @@ const (
 
 const focusTicksPerSecond = 60
 
+func (k FocusKind) Label() string {
+	switch k {
+	case FocusPomodoro:
+		return "pomodoro"
+	case FocusBreak:
+		return "pausa"
+	case FocusTimer:
+		return "timer"
+	case FocusStopwatch:
+		return "cronometro"
+	}
+	return ""
+}
+
 // FocusSession is the single active focus session (POM-R07).
 type FocusSession struct {
 	Kind            FocusKind

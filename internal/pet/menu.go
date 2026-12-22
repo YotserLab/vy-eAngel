@@ -37,6 +37,7 @@ const (
 	MenuActionTimer30
 	MenuActionStopwatch
 	MenuActionStopFocus
+	MenuActionWebPanel
 )
 
 type MenuItem struct {
@@ -51,6 +52,7 @@ func DefaultMenuItems() []MenuItem {
 		{Label: "Copiar referencia", Action: MenuActionCopyReference},
 		{Label: "Pausar por 30 min", Action: MenuActionPause30},
 		{Label: "Tempo de foco", Action: MenuActionFocusSubmenu},
+		{Label: "Painel de controle", Action: MenuActionWebPanel},
 		{Label: "Abraçar", Action: MenuActionPet},
 		{Label: "Sobre", Action: MenuActionAbout},
 		{Label: "Sair", Action: MenuActionExit},

@@ -45,6 +45,7 @@ domains:
 - pomodoro
 - monitors
 - reminders
+- webpanel
 non_functional:
   NF01: The application targets the Ebitengine default update cadence of 60 updates
     per second.
