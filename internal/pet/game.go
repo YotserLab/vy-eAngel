@@ -250,6 +250,10 @@ func (g *Game) applyCanvasSize() {
 		scale := g.menuScale()
 		width, height = int(float64(MenuCanvasWidth)*scale), int(float64(g.menu.Height())*scale)
 	}
+	if g.AboutVisible() {
+		scale := g.menuScale()
+		width, height = int(float64(AboutCanvasWidth)*scale), int(float64(AboutCanvasHeight)*scale)
+	}
 	if g.resizer != nil {
 		g.resizer.SetWindowSize(width, height)
 	}
@@ -307,6 +311,7 @@ func (g *Game) Update() error {
 			input.IsMouseButtonPressed(ebiten.MouseButtonRight)
 		if dismiss {
 			g.DismissAbout()
+			g.applyCanvasSize()
 		}
 		return nil
 	}
@@ -468,11 +473,15 @@ func (g *Game) Draw(screen *ebiten.Image) {
 	DrawMenuScaled(screen, g.menu, g.menuScale())
 	// MNU-R08: about panel drawn above everything else.
 	if g.AboutVisible() {
-		DrawAboutPanel(screen, g.aboutLines)
+		DrawAboutPanel(screen, g.aboutLines, g.menuScale())
 	}
 }
 
 func (g *Game) Layout(outsideWidth, outsideHeight int) (int, int) {
+	if g.AboutVisible() {
+		scale := g.menuScale()
+		return int(float64(AboutCanvasWidth) * scale), int(float64(AboutCanvasHeight) * scale)
+	}
 	if g.menu != nil && g.menu.IsOpen() {
 		scale := g.menuScale()
 		return int(float64(MenuCanvasWidth) * scale), int(float64(g.menu.Height()) * scale)

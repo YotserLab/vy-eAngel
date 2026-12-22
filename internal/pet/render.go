@@ -403,30 +403,36 @@ func DrawSceneScaled(dst *ebiten.Image, scene Scene, scale float64) {
 	}
 }
 
+// MNU-R08: the about panel has its own canvas size, scaled like the menu.
+const (
+	AboutCanvasWidth  = 240
+	AboutCanvasHeight = 90
+)
+
 // MNU-R08: the about panel is an in-window procedurally rendered overlay
 // with the application version and repository URL.
-func DrawAboutPanel(dst *ebiten.Image, lines []string) {
+func DrawAboutPanel(dst *ebiten.Image, lines []string, scale float64) {
 	panel := color.RGBA{R: 20, G: 26, B: 44, A: 235}
 	border := color.RGBA{R: 78, G: 108, B: 184, A: 255}
 	fg := color.RGBA{R: 238, G: 242, B: 252, A: 255}
 	titleColor := color.RGBA{R: 255, G: 218, B: 92, A: 255}
 
-	x := float32(8)
-	y := float32(18)
-	w := float32(dst.Bounds().Dx()) - 16
-	h := float32(14*len(lines)) + 18
+	x := float32(6 * scale)
+	y := float32(6 * scale)
+	w := float32(AboutCanvasWidth)*float32(scale) - 2*x
+	h := float32(AboutCanvasHeight)*float32(scale) - 2*y
 	vector.DrawFilledRect(dst, x, y, w, h, panel, false)
-	vector.StrokeRect(dst, x+1, y+1, w-2, h-2, 1, border, false)
+	vector.StrokeRect(dst, x+1, y+1, w-2, h-2, float32(scale), border, false)
 
 	for i, line := range lines {
-		face := alertTextFace(6.5)
+		face := alertTextFace(7.5 * scale)
 		fill := fg
 		if i == 0 {
-			face = alertTextFace(8.5)
+			face = alertTextFace(9.5 * scale)
 			fill = titleColor
 		}
 		op := &text.DrawOptions{}
-		op.GeoM.Translate(float64(x+6), float64(y+8+float32(i*14)))
+		op.GeoM.Translate(float64(x)+10*scale, float64(y)+12*scale+float64(i)*18*scale)
 		op.ColorScale.ScaleWithColor(fill)
 		text.Draw(dst, line, face, op)
 	}
