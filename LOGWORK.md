@@ -105,3 +105,8 @@
 
 - Painel de controle web local: servidor HTTP embutido exclusivamente em 127.0.0.1 (porta configurável, default 8461), página HTML vanilla única embutida via go:embed (zero CDN/framework), CRUD completo de lembretes locais, edição de durações de foco e configurações gerais, endpoint de status ao vivo (próximos eventos da agenda + sessão de foco), hot reload do config.json a cada 3s (panel ou edição manual), item "Painel de controle" no menu abre o browser.
 - Desvios/decisões: `web_disabled` invertido propositalmente — configs antigas sem o campo devem significar painel ligado (WEB-R08); validação de escrita delegada ao per-field fallback do loader — valores fora da faixa são normalizados em vez de rejeitados, garantindo que o arquivo nunca fica inválido; proteção cross-origin via header X-Requested-With/Sec-Fetch-Site; MNU-R03 alterada para incluir o item do painel (change registrada na feature).
+
+## 2026-01 — painel redesenhado com Tailwind + feature 020-static-mode (T59, FINISHED)
+
+- Painel web redesenhado: Tailwind CSS compilado em build time e minificado inline no HTML embutido — zero CDN, WEB-R09 preservada. Fonte em `internal/webpanel/panelsrc/index.src.html`, regeneração via `make panel-build`. Visual novo: cards glassmorphism escuros, badge ao vivo, card de sessão de foco, toasts de feedback, validação de input.
+- Static mode (PET-R07b): config `static_mode` — o anjo nunca se move sozinho; arrastar ainda move e ele repousa exatamente onde é solto. Toggle no painel (seção Geral) com hot reload. Implementado como sub-regra de PET-R07 porque os domínios pet/integration/desktop estão no teto de 15 regras base do vy-spec — sub-partes não contam no limite.

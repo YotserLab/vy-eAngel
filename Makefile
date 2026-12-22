@@ -35,6 +35,10 @@ vet: ## go vet
 run: build ## roda o pet no host (necessário fora do sandbox flatpak)
 	flatpak-spawn --host --directory="$(CURDIR)" ./bin/vy-eangel
 
+panel-build: ## regenera o HTML do painel web com Tailwind compilado (WEB-R09: CSS embutido, sem CDN)
+	cd internal/webpanel/panelsrc && npx tailwindcss -c tailwind.config.js -i input.css -o panel.min.css --minify
+	python3 -c "css=open('internal/webpanel/panelsrc/panel.min.css').read();src=open('internal/webpanel/panelsrc/index.src.html').read();open('internal/webpanel/assets/index.html','w').write(src.replace('/*TAILWIND*/',css))"
+
 ## Browser extension (webextension/)
 
 ext-build: ## build da extensão Chrome+Firefox em webextension/dist

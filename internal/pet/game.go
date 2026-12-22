@@ -201,6 +201,9 @@ func (g *Game) SetFocusDurations(focus, breakM, longBreak int) {
 	g.longBreakMinutes = longBreak
 }
 
+// SetStaticMode forwards the freeze toggle to the movement model (PET-R07b).
+func (g *Game) SetStaticMode(on bool) { g.model.SetStaticMode(on) }
+
 // SetReminderChecker installs the reminder scan hook; a non-empty return
 // fires a completion-style trumpet alert (REM-R02).
 func (g *Game) SetReminderChecker(check func() string) { g.reminderCheck = check }

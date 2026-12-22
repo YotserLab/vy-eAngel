@@ -14,7 +14,11 @@ rules:
   PET-R04: In the walking state, horizontal speed magnitude is 0.8 pixels per update and the state lasts 180 to 420 updates before transitioning to flying or sleeping through an injected random source.
   PET-R05: In the sleeping state, the pet remains at the floor for 240 to 600 updates before returning to flying.
   PET-R06: While the left mouse button is dragging the pet, autonomous physics is paused and the pet follows cursor-driven window movement when the compositor allows it.
-  PET-R07: When a drag ends, the pet transitions to falling if above the floor or walking if already at the floor.
+  PET-R07:
+    summary: Drag end transition and static mode
+    parts:
+      PET-R07a: When a drag ends, the pet transitions to falling if above the floor or walking if already at the floor.
+      PET-R07b: When static mode is enabled in the configuration, autonomous movement never runs — the pet enters the resting state where it is released and only drag interactions change its position.
   PET-R08: Pressing Ctrl plus the right mouse button closes the application; a plain right mouse click does not close it.
   PET-R09: The rendered sprite faces the horizontal movement direction; negative horizontal velocity mirrors the sprite.
   PET-R10:

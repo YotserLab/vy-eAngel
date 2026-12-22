@@ -546,3 +546,43 @@ func Test_MON_R03WindowPositionIsAbsoluteVirtual(t *testing.T) {
 		t.Fatal("positioner never called")
 	}
 }
+
+func Test_PET_R07bStaticModeFreezesAutonomousMovement(t *testing.T) {
+	m := newTestModel(800, 600)
+	m.SetStaticMode(true)
+	x0, y0 := m.x, m.y
+	for i := 0; i < 600; i++ {
+		m.Update()
+	}
+	if m.x != x0 || m.y != y0 {
+		t.Fatalf("static pet moved: (%v,%v) -> (%v,%v)", x0, y0, m.x, m.y)
+	}
+}
+
+func Test_PET_R07bStaticModeDragStillMoves(t *testing.T) {
+	m := newTestModel(800, 600)
+	m.SetStaticMode(true)
+	m.BeginDrag()
+	m.DragTo(300, 200)
+	if m.x != 300 || m.y != 200 {
+		t.Fatal("drag must move the pet even in static mode")
+	}
+	m.EndDrag()
+	x0, y0 := m.x, m.y
+	for i := 0; i < 600; i++ {
+		m.Update()
+	}
+	if m.x != x0 || m.y != y0 {
+		t.Fatal("pet must stay exactly where released in static mode")
+	}
+}
+
+func Test_PET_R07aDragEndWithoutStaticModeStillFalls(t *testing.T) {
+	m := newTestModel(800, 600)
+	m.BeginDrag()
+	m.DragTo(300, 100)
+	m.EndDrag()
+	if m.state != StateFalling {
+		t.Fatalf("state = %v, want falling (default behavior unchanged)", m.state)
+	}
+}

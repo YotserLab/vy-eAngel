@@ -1,0 +1,12 @@
+feature: 020-static-mode
+status: done
+summary: Static mode — configuration option freezing all autonomous movement so the angel only changes position when the user drags it, editable from the web panel.
+adds:
+- PET-R07b
+changes:
+- PET-R07
+removes: []
+use_cases:
+- PET-UC02
+tasks:
+- T59

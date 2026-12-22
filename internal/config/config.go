@@ -27,6 +27,8 @@ type Config struct {
 	// WEB-R08: inverted so configs predating the field default to enabled.
 	WebDisabled bool `json:"web_disabled"`
 	WebPort     int  `json:"web_port"`
+	// PET-R07b: static mode — autonomous movement disabled.
+	StaticMode bool `json:"static_mode"`
 }
 
 // REM-R03: local reminders declared in the configuration file.

@@ -1,0 +1,7 @@
+{
+  "name": "vy-eangel-panel",
+  "private": true,
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}

@@ -198,6 +198,8 @@ func run(args []string) error {
 		}
 	})
 	game.SetFocusDurations(cfg.FocusMinutes, cfg.BreakMinutes, cfg.LongBreakMinutes)
+	// PET-R07b
+	game.SetStaticMode(cfg.StaticMode)
 	// MON-R01
 	game.SetMonitorDetector(desktop.DetectMonitorLayout)
 
@@ -286,6 +288,7 @@ func run(args []string) error {
 			cfgMu.Unlock()
 			applyProfile()
 			game.SetFocusDurations(next.FocusMinutes, next.BreakMinutes, next.LongBreakMinutes)
+			game.SetStaticMode(next.StaticMode)
 		}
 	}()
 

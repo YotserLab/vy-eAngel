@@ -22,6 +22,7 @@ type RandomSource interface {
 }
 
 type Model struct {
+	staticMode    bool
 	x             float64
 	y             float64
 	vx            float64
@@ -92,6 +93,16 @@ func (m *Model) ClampToCanvas(width, height int) bool {
 	return changed
 }
 
+// SetStaticMode toggles the frozen behavior (PET-R07b).
+func (m *Model) SetStaticMode(on bool) {
+	m.staticMode = on
+	// entering static mode mid-flight rests the pet in place
+	if on && m.state != StateDragging {
+		m.state = StateSleeping
+		m.stateTick = 0
+	}
+}
+
 func (m *Model) UpdatePerched(x, y int) {
 	m.tick++
 	m.stateTick++
@@ -114,6 +125,12 @@ func (m *Model) Update() {
 	m.stateTick++
 	m.updateBlink()
 	m.updateCompanionAction()
+
+	// PET-R07b: static mode freezes all autonomous movement; only drag
+	// interactions change the position.
+	if m.staticMode && m.state != StateDragging {
+		return
+	}
 
 	switch m.state {
 	case StateFlying:
@@ -177,7 +194,14 @@ func (m *Model) EndDrag() {
 		return
 	}
 
-	// PET-R07
+	// PET-R07b: in static mode the pet rests exactly where released.
+	if m.staticMode {
+		m.state = StateSleeping
+		m.stateTick = 0
+		return
+	}
+
+	// PET-R07a
 	if m.y >= m.floorY() {
 		m.y = m.floorY()
 		m.enterWalking()
