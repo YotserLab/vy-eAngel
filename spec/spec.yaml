@@ -19,6 +19,7 @@ scope:
 - optional user-configured AI summaries and takeaways using external provider APIs
 - pomodoro cycles countdown timers and stopwatch with plaque display and completion alerts
 - multi-monitor virtual desktop geometry and autonomous travel across adjacent screens
+- scheduled reminders from ICS calendar files and local config through the trumpet alert path
 out_of_scope:
 - external sprite packs
 - user accounts or multiplayer
@@ -43,6 +44,7 @@ domains:
 - menu
 - pomodoro
 - monitors
+- reminders
 non_functional:
   NF01: The application targets the Ebitengine default update cadence of 60 updates
     per second.

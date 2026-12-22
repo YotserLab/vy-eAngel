@@ -20,6 +20,7 @@ import (
 	"github.com/yotserlab/vy-eangel/internal/desktop"
 	"github.com/yotserlab/vy-eangel/internal/messages"
 	"github.com/yotserlab/vy-eangel/internal/pet"
+	"github.com/yotserlab/vy-eangel/internal/reminders"
 	"github.com/yotserlab/vy-eangel/internal/tray"
 	"github.com/yotserlab/vy-eangel/internal/window"
 )
@@ -171,6 +172,32 @@ func run(args []string) error {
 	game.SetFocusDurations(cfg.FocusMinutes, cfg.BreakMinutes, cfg.LongBreakMinutes)
 	// MON-R01
 	game.SetMonitorDetector(desktop.DetectMonitorLayout)
+
+	// REM-R01/REM-R02: reminders from ICS calendars and local config.
+	{
+		home, _ := os.UserHomeDir()
+		paths := reminders.DefaultICSSearchPaths(home, cfg.ReminderICSPaths)
+		watcher := reminders.NewWatcher(paths, time.Now)
+		scheduler := reminders.NewScheduler(cfg.ReminderLeadMinutes, time.Now)
+		game.SetReminderChecker(func() string {
+			// REM-R07: vigilance pause suppresses reminder alerts too.
+			if alertSettings.Paused(time.Now()) {
+				return ""
+			}
+			watcher.RefreshPaths(reminders.DefaultICSSearchPaths(home, cfg.ReminderICSPaths))
+			if text, fire := scheduler.Due(watcher.Events()); fire {
+				return text
+			}
+			local := make([]reminders.LocalReminder, 0, len(cfg.Reminders))
+			for _, r := range cfg.Reminders {
+				local = append(local, reminders.LocalReminder{Time: r.Time, Message: r.Message, Recurrence: r.Recurrence})
+			}
+			if text, fire := scheduler.DueLocal(local); fire {
+				return text
+			}
+			return ""
+		})
+	}
 
 	// DSK-R08
 	// DSK-R10

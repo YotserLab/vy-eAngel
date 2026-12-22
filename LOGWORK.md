@@ -94,3 +94,9 @@
 - Ebitengine não expõe posição de monitores (só Size/DeviceScaleFactor) — por isso a geometria vem do Mutter, não da engine.
 - Física virtual: clampHorizontal com 2+ monitores verifica cobertura do centro horizontal do anjo por qualquer retângulo (com overlap vertical); continua através de bordas compartilhadas e quica só onde não há monitor. floorY usa o retângulo que contém o centro horizontal, com fallback para o mais próximo durante a travessia do gap. Drag permanece irrestrito (MON-R04 é trivialmente satisfeito porque DragTo nunca clampou).
 - Gates finais: finish FINISHED (50 tasks, 156 rules).
+
+## 2026-01 — feature 018-scheduled-reminders (T51–T54, FINISHED)
+
+- Lembretes agendados: parser ICS + watcher de `~/.local/share/evolution/calendar/*/calendar.ics` (fonte: evolution-data-server, que sincroniza Google Calendar via GNOME Online Accounts — zero OAuth no app); scheduler com lead time configurável (`reminder_lead_minutes`), dedupe por ocorrência por execução, supressão de eventos muito passados na inicialização; lembretes locais no config (`reminders: [{time, message, recurrence}]` — daily/weekly/once); alertas via trombeta no estilo de conclusão; pausa de vigilância (30min) também suprime lembretes (REM-R07).
+- Desvios/descobertas: RRULE suporta apenas daily/weekly — o resto é pulado não-fatal (REM-R04); `reminder_lead_minutes` default 0 (alerta no horário exato); cache ICS do evolution-data-server só é populado quando GNOME Calendar/Evolution sincroniza — sem isso, só lembretes locais funcionam; task T54 adicionada no fim para cobrir a story REM-UC03 (expansão de recorrência), que a divisão original de tarefas deixou órfã.
+- Config nova: `reminder_lead_minutes`, `reminder_ics_paths` (caminhos extras), `reminders` — retrocompatível via fallback por campo.

@@ -662,3 +662,44 @@ T50:
   - internal/pet/game.go
   - internal/desktop/monitors.go
   - main.go
+T51:
+  status: done
+  title: ICS parser and calendar file watcher
+  story: REM-UC01
+  rules: [REM-R01, REM-R04, REM-R05, REM-R06]
+  depends_on: [T43]
+  files:
+  - internal/reminders/ics.go
+  - internal/reminders/ics_test.go
+  - internal/reminders/watcher.go
+  - internal/reminders/watcher_test.go
+T52:
+  status: done
+  title: Reminder scheduler and alert integration
+  story: REM-UC01
+  rules: [REM-R02, REM-R02a, REM-R02b, REM-R02c, REM-R07]
+  depends_on: [T51]
+  files:
+  - internal/reminders/scheduler.go
+  - internal/reminders/scheduler_test.go
+  - internal/desktop/alert.go
+  - main.go
+T53:
+  status: done
+  title: Local config reminders
+  story: REM-UC02
+  rules: [REM-R03]
+  depends_on: [T52]
+  files:
+  - internal/config/config.go
+  - internal/reminders/scheduler.go
+  - main.go
+T54:
+  status: done
+  title: Recurring event expansion coverage
+  story: REM-UC03
+  rules: [REM-R04]
+  depends_on: [T51]
+  files:
+  - internal/reminders/ics.go
+  - internal/reminders/ics_test.go

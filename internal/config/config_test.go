@@ -1,6 +1,7 @@
 package config
 
 import (
+	"reflect"
 	"os"
 	"path/filepath"
 	"testing"
@@ -13,7 +14,7 @@ func Test_INT_R01DefaultsAndCorruptFallback(t *testing.T) {
 	}
 	path := filepath.Join(t.TempDir(), "config.json")
 	os.WriteFile(path, []byte("{"), 0600)
-	if got := Load(path); got != c {
+	if got := Load(path); !reflect.DeepEqual(got, c) {
 		t.Fatalf("corrupt load=%#v want defaults", got)
 	}
 }
@@ -25,7 +26,7 @@ func Test_INT_R01ValidatedRoundTrip(t *testing.T) {
 	if err := Save(path, c); err != nil {
 		t.Fatal(err)
 	}
-	if got := Load(path); got != c {
+	if got := Load(path); !reflect.DeepEqual(got, c) {
 		t.Fatalf("load=%#v want %#v", got, c)
 	}
 }

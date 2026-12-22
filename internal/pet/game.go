@@ -131,6 +131,8 @@ type Game struct {
 	lastMonitorRefresh int
 	menuClickHeld    bool
 	plaqueClickHeld  bool
+	reminderCheck    func() string
+	lastReminderScan int
 	keys        keyProvider
 	rightHeld   bool
 	keyHeld     map[ebiten.Key]bool
@@ -198,6 +200,10 @@ func (g *Game) SetFocusDurations(focus, breakM, longBreak int) {
 	g.breakMinutes = breakM
 	g.longBreakMinutes = longBreak
 }
+
+// SetReminderChecker installs the reminder scan hook; a non-empty return
+// fires a completion-style trumpet alert (REM-R02).
+func (g *Game) SetReminderChecker(check func() string) { g.reminderCheck = check }
 
 // SetMonitorDetector installs the layout detection hook (MON-R01).
 func (g *Game) SetMonitorDetector(detector func() ([]desktop.MonitorRect, error)) {
@@ -471,6 +477,13 @@ func (g *Game) Update() error {
 	// MNU-R07: bounded affection expiry — the previous behavior state resumes.
 	if g.affectionEnd != 0 && g.model.tick >= g.affectionEnd {
 		g.affectionEnd = 0
+	}
+	// REM-R02: reminder scan at most twice per second.
+	if g.reminderCheck != nil && g.model.tick-g.lastReminderScan >= 30 {
+		g.lastReminderScan = g.model.tick
+		if text := g.reminderCheck(); text != "" && g.alerts != nil {
+			g.alerts.ShowCompletion(text)
+		}
 	}
 	// POM-R02a: focus sessions advance with the game loop.
 	if g.focus != nil {

@@ -21,6 +21,16 @@ type Config struct {
 	FocusMinutes    int     `json:"focus_minutes"`
 	BreakMinutes    int     `json:"break_minutes"`
 	LongBreakMinutes int    `json:"long_break_minutes"`
+	ReminderLeadMinutes int `json:"reminder_lead_minutes"`
+	ReminderICSPaths  []string `json:"reminder_ics_paths"`
+	Reminders         []LocalReminder `json:"reminders"`
+}
+
+// REM-R03: local reminders declared in the configuration file.
+type LocalReminder struct {
+	Time       string `json:"time"`
+	Message    string `json:"message"`
+	Recurrence string `json:"recurrence"`
 }
 
 func Default() Config {
@@ -70,6 +80,10 @@ func Load(path string) Config {
 	}
 	if c.LongBreakMinutes < 1 || c.LongBreakMinutes > 120 {
 		c.LongBreakMinutes = defaults.LongBreakMinutes
+	}
+	// reminder lead must be a sane non-negative number
+	if c.ReminderLeadMinutes < 0 || c.ReminderLeadMinutes > 120 {
+		c.ReminderLeadMinutes = 0
 	}
 	return c
 }

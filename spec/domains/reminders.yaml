@@ -1,0 +1,60 @@
+domain: reminders
+prefix: REM
+summary: Scheduled reminders — calendar events from ICS files (evolution-data-server storage, including Google-synced calendars) and local config reminders, announced through the standard trumpet alert path.
+entities:
+  CalendarEvent:
+  - uid
+  - summary
+  - start_time
+  - recurrence
+  LocalReminder:
+  - time
+  - message
+  - recurrence
+  ReminderState:
+  - fired_occurrences
+states:
+  ReminderState: idle -> announced -> idle
+permissions:
+  user:
+  - receive_reminders
+rules:
+  REM-R01: The application reads calendar events from iCalendar files in the evolution-data-server storage directories and additional user-configured ICS paths, reparsing each file at most once per minute and only when its modification time changes.
+  REM-R02:
+    summary: Calendar events trigger trumpet alerts with the event summary instead of a verse
+    parts:
+      REM-R02a: An alert fires the configured number of minutes before each event start, zero minutes by default meaning exactly at the start time.
+      REM-R02b: The alert message contains the event summary and start time and uses the standard visibility duration and audio path.
+      REM-R02c: Each event occurrence alerts at most once per application run; restarting the application may re-alert occurrences still in the future.
+  REM-R03: Local reminders are declared in the application configuration as a list of time plus message entries with optional daily or weekly recurrence, firing exactly at their configured time.
+  REM-R04: Recurring calendar events are expanded for basic daily and weekly recurrence rules; events with unsupported or complex recurrence rules are ignored non-fatally and never crash parsing.
+  REM-R05: Unreadable, missing or malformed calendar files degrade non-fatally — other files and local reminders keep working.
+  REM-R06: Events in the past at parse time do not alert; only occurrences within the forward horizon of 8 days are scheduled.
+  REM-R07: Reminder alerts are suppressed while vigilance is paused, following the same pause semantics as biblical alerts.
+use_cases:
+  REM-UC01:
+    priority: P1
+    story: User receives alerts for calendar events synced into the system
+    rules: [REM-R01, REM-R02, REM-R02a, REM-R02b, REM-R02c, REM-R05, REM-R06]
+    acceptance:
+      - "Given an ICS file with an event at 15:00, when the clock reaches 15:00 minus the configured lead, then the trumpet alert shows the event summary"
+      - "Given a malformed ICS file beside a valid one, when parsing runs, then the valid events still alert and nothing crashes"
+      - "Given an event that already alerted, when time passes, then it does not alert again in the same run"
+  REM-UC02:
+    priority: P1
+    story: User configures local reminders in the application config
+    rules: [REM-R03, REM-R07]
+    acceptance:
+      - "Given a local reminder at 18:30, when the clock reaches 18:30, then the trumpet alert shows the reminder message"
+      - "Given vigilance is paused, when a reminder time arrives, then no alert fires"
+  REM-UC03:
+    priority: P2
+    story: User relies on recurring events without manual repetition
+    rules: [REM-R04]
+    acceptance:
+      - "Given a weekly recurring event, when multiple weeks pass, then each occurrence is scheduled within the horizon"
+      - "Given an event with complex recurrence, when parsing runs, then the event is skipped without affecting others"
+edge_cases:
+  - "ICS file updated while the application runs -> REM-R01"
+  - "Event start exactly at application startup time -> REM-R06"
+  - "Daylight saving transitions inside the horizon -> REM-R04"

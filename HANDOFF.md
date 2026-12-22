@@ -92,3 +92,7 @@ uv run /var/home/can/.var/app/ai.devin.Desktop/config/devin/skills/vy-spec/scrip
 - Improve X11 perch behavior with real window-close/move tracking and multi-monitor coordinate validation.
 - Implement compositor-specific Wayland overlay/window backends only as separate experimental work.
 - If `gamepad: InotifyInit1 failed: too many open files` reappears, treat it as host inotify exhaustion: close inotify-heavy IDE/language-server processes or raise `fs.inotify.max_user_instances` with administrator privileges.
+
+## Estado atual
+
+Feature 018-scheduled-reminders FINISHED (54 tasks, 166 rules). Lembretes via ICS (evolution-data-server/Google-GNOME) + locais no config. Próximo: validação do usuário.
