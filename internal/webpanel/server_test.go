@@ -241,3 +241,17 @@ func Test_WEB_R02MenuOpensPanelURL(t *testing.T) {
 		t.Fatalf("panel URL = %q", s.URL())
 	}
 }
+
+func Test_UPD_R04DownloadEndpointRequiresPost(t *testing.T) {
+	_, base := startTestServer(t)
+	req, _ := http.NewRequest(http.MethodGet, base+"/api/download-update", nil)
+	req.Header.Set("X-Requested-With", "fetch")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusMethodNotAllowed {
+		t.Fatalf("GET status = %d", resp.StatusCode)
+	}
+}

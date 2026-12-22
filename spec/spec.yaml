@@ -46,6 +46,7 @@ domains:
 - monitors
 - reminders
 - webpanel
+- updates
 non_functional:
   NF01: The application targets the Ebitengine default update cadence of 60 updates
     per second.

@@ -61,6 +61,12 @@ data_model:
   ConfigWriteRequest:
   - section
   - payload
+  ReleaseInfo:
+  - tag
+  - url
+  - assets
+  UpdateState:
+  - last_notified_tag
   ReminderState:
     fields:
     - 'fired_occurrences: set of occurrence keys already announced in this run'

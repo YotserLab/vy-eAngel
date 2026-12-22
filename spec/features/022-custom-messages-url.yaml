@@ -1,0 +1,14 @@
+feature: 022-custom-messages-url
+status: done
+summary: User-configured custom messages URL — raw gist or GitHub file fetched in background and merged with the builtin library, with panel instructions and a shipped example file.
+adds:
+- DSK-R12e
+- DSK-R12f
+changes:
+- DSK-R12b
+removes: []
+use_cases:
+- DSK-UC03
+tasks:
+- T62
+- T63

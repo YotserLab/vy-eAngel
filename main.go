@@ -8,7 +8,9 @@ import (
 	"io"
 	"log"
 	"math/rand"
+	"net/http"
 	"os"
+	"runtime"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -24,6 +26,7 @@ import (
 	"github.com/yotserlab/vy-eangel/internal/pet"
 	"github.com/yotserlab/vy-eangel/internal/reminders"
 	"github.com/yotserlab/vy-eangel/internal/tray"
+	"github.com/yotserlab/vy-eangel/internal/updates"
 	"github.com/yotserlab/vy-eangel/internal/webpanel"
 	"github.com/yotserlab/vy-eangel/internal/window"
 )
@@ -91,6 +94,14 @@ func run(args []string) error {
 		return cfg
 	}
 	alertSettings := desktop.NewAlertSettings()
+	var updateMu sync.RWMutex
+	var availableUpdate *updates.Release
+	updateAvailable := func() *updates.Release {
+		updateMu.RLock()
+		defer updateMu.RUnlock()
+		return availableUpdate
+	}
+
 	applyProfile := func() {
 		min, max := 120*time.Second, 300*time.Second
 		if cfg.Frequency == "normal" {
@@ -119,6 +130,27 @@ func run(args []string) error {
 	if library, err := messages.LoadPreferredLibrary(cachePath); err == nil {
 		librarySet = messages.NewLibrarySet(library)
 		syncer = messages.NewSyncer(tray.MessageDownloadURL, librarySet, cachePath, nil)
+	}
+	// DSK-R12e: custom messages URL fetched at startup and every 6 hours.
+	if librarySet != nil && cachePath != "" {
+		customCache := cachePath + ".custom"
+		// warm start from the last valid cache (DSK-R12f)
+		if data, err := os.ReadFile(customCache); err == nil {
+			_ = librarySet.SetCustom(data)
+		}
+		go func() {
+			for {
+				if c := currentCfg(); c.CustomMessagesURL != "" {
+					if data, err := messages.FetchCustom(c.CustomMessagesURL, nil); err == nil {
+						if err := librarySet.SetCustom(data); err == nil {
+							_ = os.WriteFile(customCache, data, 0o600)
+						}
+						// invalid content degrades keeping builtin + last cache (DSK-R12f)
+					}
+				}
+				time.Sleep(6 * time.Hour)
+			}
+		}()
 	}
 	downloadMessages := func() {
 		// DSK-R12b
@@ -178,6 +210,13 @@ func run(args []string) error {
 			game.Focus().StartStopwatch()
 		case pet.MenuActionStopFocus:
 			game.Focus().Stop()
+		case pet.MenuActionOpenUpdate:
+			// UPD-R03b: open the release page in the default browser.
+			if rel := updateAvailable(); rel != nil {
+				if path, err := exec.LookPath("xdg-open"); err == nil {
+					_ = exec.Command(path, rel.HTMLURL).Start()
+				}
+			}
 		case pet.MenuActionWebPanel:
 			// WEB-R02: open the panel in the default browser; failures degrade non-fatally.
 			if panelURL != "" {
@@ -197,6 +236,7 @@ func run(args []string) error {
 			}
 		}
 	})
+	game.SetUpdateAvailabilitySource(func() bool { return updateAvailable() != nil })
 	game.SetFocusDurations(cfg.FocusMinutes, cfg.BreakMinutes, cfg.LongBreakMinutes)
 	// PET-R07b
 	game.SetStaticMode(cfg.StaticMode)
@@ -231,6 +271,35 @@ func run(args []string) error {
 		})
 	}
 
+	// UPD-R01: background update checking, notification-only.
+	if !cfg.UpdateCheckDisabled {
+		checker := updates.NewChecker()
+		go func() {
+			for {
+				if checker.Due() {
+					if rel := checker.Check(); rel != nil && updates.Newer(version, rel.TagName) {
+						updateMu.Lock()
+						availableUpdate = rel
+						updateMu.Unlock()
+						// UPD-R03c: each tag announces at most once ever.
+						c := currentCfg()
+						if c.UpdateLastNotifiedTag != rel.TagName {
+							c.UpdateLastNotifiedTag = rel.TagName
+							cfgMu.Lock()
+							cfg = c
+							cfgMu.Unlock()
+							_ = config.Save(configPath, c)
+							if alertSettings.Paused(time.Now()) == false {
+								game.NotifyInfo("Nova versão " + rel.TagName + " disponivel — veja o painel de controle.")
+							}
+						}
+					}
+				}
+				time.Sleep(time.Hour)
+			}
+		}()
+	}
+
 	// WEB-R01/WEB-R08: loopback-only control panel, enabled by default.
 	if !cfg.WebDisabled {
 		store := webpanel.FileConfigStore{Path: configPath}
@@ -252,9 +321,54 @@ func run(args []string) error {
 			if game.Focus().Active() {
 				st.Focus = webpanel.FocusStatus{Active: true, Label: game.Focus().Kind().Label(), Remaining: game.Focus().Display()}
 			}
+			// UPD-R03a: banner data while an update is available.
+			if rel := updateAvailable(); rel != nil {
+				us := &webpanel.UpdateStatus{Tag: rel.TagName, URL: rel.HTMLURL}
+				if name, _, size, err := updates.AssetForPlatform(rel, runtime.GOOS, runtime.GOARCH); err == nil {
+					us.AssetName = name
+					us.AssetSize = size
+				}
+				st.Update = us
+			}
 			return st
 		}
 		panel := webpanel.New(cfg.WebPort, store.Read, store.Write, status)
+		// UPD-R04: assisted download into the user downloads directory.
+		panel.SetDownloadFunc(func() (string, error) {
+			rel := updateAvailable()
+			if rel == nil {
+				return "", fmt.Errorf("no update available")
+			}
+			name, url, size, err := updates.AssetForPlatform(rel, runtime.GOOS, runtime.GOARCH)
+			if err != nil {
+				return "", err
+			}
+			home, err := os.UserHomeDir()
+			if err != nil {
+				return "", err
+			}
+			dest := filepath.Join(home, "Downloads", name)
+			client := &http.Client{Timeout: 2 * time.Minute}
+			resp, err := client.Get(url)
+			if err != nil {
+				return "", err
+			}
+			defer resp.Body.Close()
+			if resp.StatusCode != http.StatusOK {
+				return "", fmt.Errorf("download failed: %s", resp.Status)
+			}
+			data, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return "", err
+			}
+			if size > 0 && int64(len(data)) != size {
+				return "", fmt.Errorf("size mismatch: got %d want %d", len(data), size)
+			}
+			if err := os.WriteFile(dest, data, 0o755); err != nil {
+				return "", err
+			}
+			return dest, nil
+		})
 		if err := panel.Start(); err != nil {
 			// WEB-R01: occupied port degrades non-fatally.
 			log.Printf("web panel unavailable: %v", err)

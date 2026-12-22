@@ -129,3 +129,46 @@ func Test_DSK_R12_DSK_R12dConcurrentDownloadSelectionIsIgnored(t *testing.T) {
 		t.Fatalf("first Download error = %v", err)
 	}
 }
+
+func Test_DSK_R12eFetchCustomEnforcesHTTPS(t *testing.T) {
+	if _, err := FetchCustom("http://insecure.example.com/m.json", nil); err == nil {
+		t.Fatal("plain HTTP must be rejected")
+	}
+	if _, err := FetchCustom("", nil); err == nil {
+		t.Fatal("empty URL must error")
+	}
+}
+
+func Test_DSK_R12fCustomLibraryMergesWithBuiltin(t *testing.T) {
+	embedded, err := EmbeddedLibrary()
+	if err != nil {
+		t.Fatal(err)
+	}
+	set := NewLibrarySet(embedded)
+	base := len(set.Active().Messages)
+	custom := []byte(`{"version":1,"messages":[{"id":"c1","text":"Beba água","reference":"eu"}]}`)
+	if err := set.SetCustom(custom); err != nil {
+		t.Fatal(err)
+	}
+	if got := len(set.Active().Messages); got != base+1 {
+		t.Fatalf("merged = %d, want %d", got, base+1)
+	}
+	if set.CustomCount() != 1 {
+		t.Fatal("custom count wrong")
+	}
+}
+
+func Test_DSK_R12fInvalidCustomKeepsPrevious(t *testing.T) {
+	embedded, _ := EmbeddedLibrary()
+	set := NewLibrarySet(embedded)
+	valid := []byte(`{"version":1,"messages":[{"id":"c1","text":"x","reference":"y"}]}`)
+	if err := set.SetCustom(valid); err != nil {
+		t.Fatal(err)
+	}
+	if err := set.SetCustom([]byte(`{"version":2,"messages":[]}`)); err == nil {
+		t.Fatal("invalid custom must error")
+	}
+	if set.CustomCount() != 1 {
+		t.Fatal("previous custom set must survive an invalid update")
+	}
+}

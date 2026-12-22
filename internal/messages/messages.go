@@ -70,6 +70,7 @@ func ValidateLibrary(library Library) error {
 type LibrarySet struct {
 	mu     sync.RWMutex
 	active Library
+	custom []Message
 }
 
 func NewLibrarySet(initial Library) *LibrarySet {
@@ -79,7 +80,33 @@ func NewLibrarySet(initial Library) *LibrarySet {
 func (s *LibrarySet) Active() Library {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	return s.active
+	// DSK-R12f: custom messages merge with the active library.
+	if len(s.custom) == 0 {
+		return s.active
+	}
+	merged := s.active
+	merged.Messages = append(append([]Message{}, s.active.Messages...), s.custom...)
+	return merged
+}
+
+// SetCustom validates and installs user-provided custom messages; invalid
+// content returns an error and keeps the previous custom set (DSK-R12f).
+func (s *LibrarySet) SetCustom(data []byte) error {
+	candidate, err := ParseLibrary(data)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	s.custom = candidate.Messages
+	s.mu.Unlock()
+	return nil
+}
+
+// CustomCount exposes how many custom messages are installed.
+func (s *LibrarySet) CustomCount() int {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return len(s.custom)
 }
 
 func (s *LibrarySet) Replace(data []byte) error {

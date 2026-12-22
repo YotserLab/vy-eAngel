@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "messages": [
+    {
+      "id": "custom-001",
+      "text": "Beba água e alongue-se — seu corpo também é templo.",
+      "reference": "Lembrete pessoal"
+    },
+    {
+      "id": "custom-002",
+      "text": "Tudo posso naquele que me fortalece.",
+      "reference": "Filipenses 4:13",
+      "theme": "hope"
+    },
+    {
+      "id": "custom-003",
+      "text": "Respire. Você está exatamente onde precisa estar.",
+      "reference": "Nota para mim"
+    }
+  ]
+}

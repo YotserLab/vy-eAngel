@@ -104,3 +104,30 @@ func (s *Syncer) Download() error {
 	// DSK-R12c
 	return s.library.Replace(data)
 }
+
+// FetchCustom downloads a custom messages library enforcing the same HTTPS,
+// timeout and size constraints as manual sync (DSK-R12e).
+func FetchCustom(url string, client *http.Client) ([]byte, error) {
+	if url == "" {
+		return nil, ErrNoSyncURL
+	}
+	if !strings.HasPrefix(strings.ToLower(url), "https://") {
+		return nil, fmt.Errorf("custom messages URL must use HTTPS")
+	}
+	if client == nil {
+		client = &http.Client{Timeout: DownloadTimeout}
+	}
+	request, err := http.NewRequest(http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("custom messages download: %s", response.Status)
+	}
+	return io.ReadAll(io.LimitReader(response.Body, MaxDownloadBytes+1))
+}

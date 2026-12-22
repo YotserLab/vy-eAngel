@@ -1,0 +1,20 @@
+feature: 021-update-check
+status: done
+summary: Automatic update checking — daily GitHub release check with panel banner, menu item, once-per-tag trumpet alert, assisted platform download, notification-only never self-updating.
+adds:
+- UPD-R01
+- UPD-R02
+- UPD-R03
+- UPD-R03a
+- UPD-R03b
+- UPD-R03c
+- UPD-R04
+- UPD-R05
+changes: []
+removes: []
+use_cases:
+- UPD-UC01
+- UPD-UC02
+tasks:
+- T60
+- T61

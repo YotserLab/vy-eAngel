@@ -23,6 +23,15 @@ type StatusProvider func() Status
 type Status struct {
 	UpcomingEvents []EventStatus `json:"upcoming_events"`
 	Focus          FocusStatus   `json:"focus"`
+	// UPD-R03a: panel banner data.
+	Update *UpdateStatus `json:"update,omitempty"`
+}
+
+type UpdateStatus struct {
+	Tag        string `json:"tag"`
+	URL        string `json:"url"`
+	AssetName  string `json:"asset_name"`
+	AssetSize  int64  `json:"asset_size"`
 }
 
 type EventStatus struct {
@@ -44,6 +53,7 @@ type Server struct {
 	readCfg  func() (map[string]any, error)
 	http     *http.Server
 	listener net.Listener
+	download DownloadFunc
 }
 
 func New(port int, readCfg func() (map[string]any, error), writeCfg ConfigWriter, status StatusProvider) *Server {
@@ -54,6 +64,7 @@ func New(port int, readCfg func() (map[string]any, error), writeCfg ConfigWriter
 	mux.HandleFunc("/", s.handleIndex)
 	mux.HandleFunc("/api/config", s.handleConfig)
 	mux.HandleFunc("/api/status", s.handleStatus)
+	mux.HandleFunc("/api/download-update", s.handleDownloadUpdate)
 	s.http = &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 	return s
 }
@@ -146,6 +157,34 @@ func (s *Server) handleConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, map[string]any{"ok": true})
+}
+
+// DownloadFunc performs the platform asset download into the user
+// downloads directory (UPD-R04), returning the saved path.
+type DownloadFunc func() (string, error)
+
+func (s *Server) SetDownloadFunc(f DownloadFunc) { s.download = f }
+
+// UPD-R04: assisted download — saves the asset, never self-updates.
+func (s *Server) handleDownloadUpdate(w http.ResponseWriter, r *http.Request) {
+	if !sameOrigin(r) {
+		http.Error(w, "cross-origin rejected", http.StatusForbidden)
+		return
+	}
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	if s.download == nil {
+		http.Error(w, "no update available", http.StatusNotFound)
+		return
+	}
+	path, err := s.download()
+	if err != nil {
+		http.Error(w, err.Error(), 500)
+		return
+	}
+	writeJSON(w, map[string]any{"ok": true, "path": path})
 }
 
 // ValidationError marks user-input validation failures (400 vs 500).

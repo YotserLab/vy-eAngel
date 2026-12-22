@@ -29,6 +29,11 @@ type Config struct {
 	WebPort     int  `json:"web_port"`
 	// PET-R07b: static mode — autonomous movement disabled.
 	StaticMode bool `json:"static_mode"`
+	// UPD-R05: inverted so configs predating the field default to enabled.
+	UpdateCheckDisabled  bool   `json:"update_check_disabled"`
+	UpdateLastNotifiedTag string `json:"update_last_notified_tag"`
+	// DSK-R12e: user-configured custom messages URL.
+	CustomMessagesURL string `json:"custom_messages_url"`
 }
 
 // REM-R03: local reminders declared in the configuration file.

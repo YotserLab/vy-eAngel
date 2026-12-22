@@ -38,6 +38,7 @@ const (
 	MenuActionStopwatch
 	MenuActionStopFocus
 	MenuActionWebPanel
+	MenuActionOpenUpdate
 )
 
 type MenuItem struct {
@@ -107,6 +108,38 @@ type ContextMenu struct {
 
 func NewContextMenu(items []MenuItem) *ContextMenu {
 	return &ContextMenu{items: items}
+}
+
+// SetUpdateAvailable inserts or removes the update item after the control
+// panel entry — present only while an update is available (UPD-R03b).
+func (m *ContextMenu) SetUpdateAvailable(available bool) {
+	has := false
+	for _, it := range m.items {
+		if it.Action == MenuActionOpenUpdate {
+			has = true
+		}
+	}
+	if available == has {
+		return
+	}
+	if !available {
+		filtered := m.items[:0]
+		for _, it := range m.items {
+			if it.Action != MenuActionOpenUpdate {
+				filtered = append(filtered, it)
+			}
+		}
+		m.items = filtered
+		return
+	}
+	out := make([]MenuItem, 0, len(m.items)+1)
+	for _, it := range m.items {
+		out = append(out, it)
+		if it.Action == MenuActionWebPanel {
+			out = append(out, MenuItem{Label: "Atualizacao disponivel", Action: MenuActionOpenUpdate})
+		}
+	}
+	m.items = out
 }
 
 // MNU-R01: right click toggles; opening never closes the application.

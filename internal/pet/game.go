@@ -1,6 +1,7 @@
 package pet
 
 import (
+	"sync"
 	"image/color"
 	"math/rand"
 	"sync/atomic"
@@ -133,6 +134,10 @@ type Game struct {
 	plaqueClickHeld  bool
 	reminderCheck    func() string
 	lastReminderScan int
+	infoMu           sync.Mutex
+	infoQueue        []string
+	updateAvailableFn func() bool
+	updateShown       bool
 	keys        keyProvider
 	rightHeld   bool
 	keyHeld     map[ebiten.Key]bool
@@ -203,6 +208,18 @@ func (g *Game) SetFocusDurations(focus, breakM, longBreak int) {
 
 // SetStaticMode forwards the freeze toggle to the movement model (PET-R07b).
 func (g *Game) SetStaticMode(on bool) { g.model.SetStaticMode(on) }
+
+// SetUpdateAvailabilitySource wires the update-check state into the menu
+// (UPD-R03b); polled in the game loop.
+func (g *Game) SetUpdateAvailabilitySource(f func() bool) { g.updateAvailableFn = f }
+
+// NotifyInfo queues a completion-style trumpet message from any goroutine;
+// the game loop drains it on the next tick (UPD-R03c).
+func (g *Game) NotifyInfo(text string) {
+	g.infoMu.Lock()
+	defer g.infoMu.Unlock()
+	g.infoQueue = append(g.infoQueue, text)
+}
 
 // SetReminderChecker installs the reminder scan hook; a non-empty return
 // fires a completion-style trumpet alert (REM-R02).
@@ -481,6 +498,24 @@ func (g *Game) Update() error {
 	if g.affectionEnd != 0 && g.model.tick >= g.affectionEnd {
 		g.affectionEnd = 0
 	}
+	// UPD-R03b: keep the menu update item in sync with availability.
+	if g.updateAvailableFn != nil {
+		if avail := g.updateAvailableFn(); avail != g.updateShown {
+			g.updateShown = avail
+			g.menu.SetUpdateAvailable(avail)
+		}
+	}
+	// drain cross-goroutine info notifications
+	g.infoMu.Lock()
+	if len(g.infoQueue) > 0 && g.alerts != nil {
+		for _, text := range g.infoQueue {
+			g.alerts.ShowCompletion(text)
+		}
+		g.infoQueue = nil
+	} else {
+		g.infoQueue = nil
+	}
+	g.infoMu.Unlock()
 	// REM-R02: reminder scan at most twice per second.
 	if g.reminderCheck != nil && g.model.tick-g.lastReminderScan >= 30 {
 		g.lastReminderScan = g.model.tick

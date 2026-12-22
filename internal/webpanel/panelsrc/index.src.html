@@ -20,6 +20,18 @@
     </div>
   </header>
 
+  <div id="updateBanner" class="mb-6 hidden rounded-2xl bg-gradient-to-r from-emerald-500/20 to-teal-500/20 p-5 ring-1 ring-emerald-400/30 backdrop-blur">
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="flex-1">
+        <p class="text-xs font-medium uppercase tracking-wider text-emerald-300">atualização disponível</p>
+        <p class="mt-1 text-lg font-semibold text-white">Nova versão <span id="updTag" class="font-mono"></span></p>
+      </div>
+      <button onclick="downloadUpdate()" id="updDl" class="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-emerald-950 shadow-lg shadow-emerald-500/25 transition hover:bg-emerald-400 active:scale-95">Baixar</button>
+      <a id="updLink" href="#" target="_blank" rel="noopener" class="rounded-lg px-3 py-2 text-sm font-medium text-emerald-300 ring-1 ring-emerald-400/40 transition hover:bg-emerald-500/20">ver release</a>
+    </div>
+    <p id="updPath" class="mt-2 hidden font-mono text-xs text-emerald-300"></p>
+  </div>
+
   <div id="focusCard" class="mb-6 hidden rounded-2xl bg-gradient-to-r from-indigo-500/20 to-violet-500/20 p-5 ring-1 ring-indigo-400/30 backdrop-blur">
     <div class="flex items-center justify-between">
       <div>
@@ -95,6 +107,15 @@
     <button onclick="saveGeneral()" class="mt-4 rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-sky-500/25 transition hover:bg-sky-400 active:scale-95">Salvar geral</button>
   </section>
 
+  <section class="mb-6 rounded-2xl bg-white/5 p-6 ring-1 ring-white/10 backdrop-blur">
+    <h2 class="mb-2 flex items-center gap-2 text-base font-semibold text-white"><span class="text-rose-400">💬</span>Mensagens personalizadas</h2>
+    <p class="mb-3 text-xs leading-relaxed text-slate-400">Aponte para uma URL HTTPS servindo um JSON de mensagens — um <strong class="text-slate-300">gist raw</strong> é perfeito: crie um gist em gist.github.com com o formato do arquivo <code class="rounded bg-white/10 px-1 font-mono">examples/messages-example.json</code> do repositório, clique em "Raw" e cole a URL aqui. As mensagens se misturam às bíblicas nos alertas. Baixado a cada 6h; conteúdo inválido é ignorado sem quebrar nada.</p>
+    <div class="flex flex-wrap items-center gap-2">
+      <input id="custUrl" placeholder="https://gist.githubusercontent.com/..." class="min-w-0 flex-1 rounded-lg border-0 bg-white/10 px-3 py-2 font-mono text-xs text-white ring-1 ring-white/20 placeholder:text-slate-500 focus:ring-2 focus:ring-rose-400 focus:outline-none">
+      <button onclick="saveCustomUrl()" class="rounded-lg bg-rose-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-rose-500/25 transition hover:bg-rose-400 active:scale-95">Salvar URL</button>
+    </div>
+  </section>
+
   <section class="rounded-2xl bg-white/5 p-6 ring-1 ring-white/10 backdrop-blur">
     <h2 class="mb-4 flex items-center gap-2 text-base font-semibold text-white"><span class="text-violet-400">📅</span>Próximos eventos da agenda</h2>
     <div id="eventList" class="space-y-2"></div>
@@ -119,9 +140,13 @@ async function load(){
  fMin.value=cfg.focus_minutes;bMin.value=cfg.break_minutes;lMin.value=cfg.long_break_minutes;
  vol.value=Math.round((cfg.volume||0)*100);volVal.textContent=vol.value+'%';
  freq.value=cfg.frequency;mon.value=cfg.monitor;staticMode.checked=!!cfg.static_mode;
+ custUrl.value=cfg.custom_messages_url||'';
  const st=await(await fetch('/api/status')).json();
  const evs=st.upcoming_events||[];
  eventList.innerHTML=evs.length?evs.map(e=>`<div class="flex items-center gap-3 rounded-xl bg-white/5 px-4 py-2.5 ring-1 ring-white/10"><span class="font-mono text-sm font-semibold text-violet-300">${e.start}</span><span class="text-sm text-slate-300">${e.summary}</span></div>`).join(''):'<p class="text-sm text-slate-500">nenhum evento próximo — sincronize o GNOME Calendar ou adicione lembretes locais</p>';
+ const ub=document.getElementById('updateBanner');
+ if(st.update){ub.classList.remove('hidden');updTag.textContent=st.update.tag;updLink.href=st.update.url;document.getElementById('updDl').style.display=st.update.asset_name?'':'none'}
+ else ub.classList.add('hidden');
  const fc=document.getElementById('focusCard');
  if(st.focus&&st.focus.active){fc.classList.remove('hidden');focusLabel.textContent=st.focus.label;focusRemaining.textContent=st.focus.remaining}
  else fc.classList.add('hidden');
@@ -142,6 +167,12 @@ function addReminder(){
 function delReminder(i){
  const rs=(window._cfg.reminders||[]).slice();rs.splice(i,1);
  save({reminders:rs});
+}
+function saveCustomUrl(){save({custom_messages_url:custUrl.value.trim()})}
+async function downloadUpdate(){
+ const r=await fetch('/api/download-update',{method:'POST',headers:H});
+ if(r.ok){const j=await r.json();updPath.classList.remove('hidden');updPath.textContent='salvo em '+j.path;toast('download concluído',true)}
+ else toast('erro no download: '+await r.text(),false)
 }
 function saveFocus(){save({focus_minutes:+fMin.value,break_minutes:+bMin.value,long_break_minutes:+lMin.value})}
 function saveGeneral(){save({volume:+vol.value/100,frequency:freq.value,monitor:+mon.value,static_mode:staticMode.checked})}

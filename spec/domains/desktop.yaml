@@ -75,9 +75,17 @@ rules:
       DSK-R12a: Message downloads use HTTPS GET with a timeout of 5 seconds and a
         response limit of 65536 bytes.
       DSK-R12b: Network access occurs only after the user selects the download item;
-        no background synchronization occurs.
+        no background synchronization occurs, with the sole exception of the
+        user-configured custom messages URL of DSK-R12e.
       DSK-R12c: A downloaded library replaces the active library only after schema
         validation succeeds.
+      DSK-R12e: The user may configure a custom messages URL — such as a raw gist
+        or GitHub file — which is fetched in the background at startup and every
+        6 hours using the same HTTPS, timeout and size constraints; the panel
+        shows usage instructions and the repository ships an example file.
+      DSK-R12f: A valid custom library merges with the builtin library instead of
+        replacing it; invalid or unreachable content degrades non-fatally keeping
+        the builtin library and the last valid custom cache.
       DSK-R12d: Concurrent or repeated download selections while synchronization is
         already running are ignored.
   DSK-R13: A validated downloaded library is cached at os.UserCacheDir()/vy-eangel/messages.json
