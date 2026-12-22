@@ -103,3 +103,62 @@ func Test_REM_R07PauseSuppressionIsCallerDriven(t *testing.T) {
 		t.Fatal("paused path must not query the scheduler at all")
 	}
 }
+
+func Test_REM_R08aFiredOneTimeNeverFiresAgain(t *testing.T) {
+	nowValue := time.Date(2030, 1, 15, 18, 30, 0, 0, time.Local)
+	s := NewScheduler(0, func() time.Time { return nowValue.Add(24 * time.Hour) })
+	// a fresh scheduler on a later run — simulates restart after firing
+	r := LocalReminder{Time: "18:30", Message: "x", FiredAt: nowValue.Format(time.RFC3339)}
+	if _, fire := s.DueLocal([]LocalReminder{r}); fire {
+		t.Fatal("fired one-time reminder must never fire again")
+	}
+	// reactivated (FiredAt cleared) fires normally
+	r.FiredAt = ""
+	if _, fire := s.DueLocal([]LocalReminder{r}); !fire {
+		t.Fatal("reactivated reminder must fire again")
+	}
+	// recurring reminders ignore FiredAt entirely
+	r2 := LocalReminder{Time: "18:30", Message: "x", Recurrence: "daily", FiredAt: nowValue.Format(time.RFC3339)}
+	s2 := NewScheduler(0, func() time.Time { return nowValue })
+	if _, fire := s2.DueLocal([]LocalReminder{r2}); !fire {
+		t.Fatal("daily recurrence must fire regardless of fired state")
+	}
+}
+
+func Test_REM_R08cPurgeOnlyExpiredOneTimeReminders(t *testing.T) {
+	now := time.Date(2030, 2, 20, 12, 0, 0, 0, time.Local)
+	old := now.Add(-31 * 24 * time.Hour).Format(time.RFC3339)
+	recent := now.Add(-5 * 24 * time.Hour).Format(time.RFC3339)
+	rs := []LocalReminder{
+		{Time: "10:00", Message: "old", FiredAt: old},                    // purge
+		{Time: "11:00", Message: "recent", FiredAt: recent},              // keep
+		{Time: "12:00", Message: "daily", Recurrence: "daily", FiredAt: old}, // never purge
+		{Time: "13:00", Message: "active"},                               // never fired
+	}
+	got := Purgeable(rs, 30, now)
+	if len(got) != 1 || got[0] != 0 {
+		t.Fatalf("purgeable = %v, want [0]", got)
+	}
+}
+
+
+func Test_REM_R08LifecycleEndToEnd(t *testing.T) {
+	// REM-R08: active -> fired -> archived -> purged, the full lifecycle.
+	nowValue := time.Date(2030, 1, 15, 18, 30, 0, 0, time.Local)
+	r := LocalReminder{Time: "18:30", Message: "único"}
+	// active: fires
+	s := NewScheduler(0, func() time.Time { return nowValue })
+	if _, fire := s.DueLocal([]LocalReminder{r}); !fire {
+		t.Fatal("active one-time reminder must fire")
+	}
+	// archived: never fires again
+	r.FiredAt = nowValue.Format(time.RFC3339)
+	s2 := NewScheduler(0, func() time.Time { return nowValue.Add(48 * time.Hour) })
+	if _, fire := s2.DueLocal([]LocalReminder{r}); fire {
+		t.Fatal("archived reminder must stay silent")
+	}
+	// purged after retention
+	if got := Purgeable([]LocalReminder{r}, 1, nowValue.Add(48*time.Hour)); len(got) != 1 {
+		t.Fatal("expired archive must become purgeable")
+	}
+}

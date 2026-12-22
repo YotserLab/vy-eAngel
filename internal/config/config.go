@@ -34,6 +34,8 @@ type Config struct {
 	UpdateLastNotifiedTag string `json:"update_last_notified_tag"`
 	// DSK-R12e: user-configured custom messages URL.
 	CustomMessagesURL string `json:"custom_messages_url"`
+	// REM-R08c: days a fired reminder stays archived before auto-purge.
+	ReminderArchiveDays int `json:"reminder_archive_days"`
 }
 
 // REM-R03: local reminders declared in the configuration file.
@@ -41,6 +43,8 @@ type LocalReminder struct {
 	Time       string `json:"time"`
 	Message    string `json:"message"`
 	Recurrence string `json:"recurrence"`
+	// REM-R08a: set after a one-time reminder fires; empty means active.
+	FiredAt    string `json:"fired_at,omitempty"`
 }
 
 func Default() Config {
@@ -98,6 +102,10 @@ func Load(path string) Config {
 	// WEB-R01: panel port falls back to the default when absent or invalid
 	if c.WebPort < 1024 || c.WebPort > 65535 {
 		c.WebPort = 8461
+	}
+	// REM-R08c: archive retention falls back to 30 days
+	if c.ReminderArchiveDays < 1 || c.ReminderArchiveDays > 365 {
+		c.ReminderArchiveDays = 30
 	}
 	return c
 }

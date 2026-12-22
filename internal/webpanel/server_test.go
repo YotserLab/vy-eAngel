@@ -255,3 +255,31 @@ func Test_UPD_R04DownloadEndpointRequiresPost(t *testing.T) {
 		t.Fatalf("GET status = %d", resp.StatusCode)
 	}
 }
+
+func Test_REM_R08bFiredAtRoundTripsThroughThePanel(t *testing.T) {
+	// REM-R08b: the archive UI relies on fired_at surviving config round trips.
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.json")
+	os.WriteFile(path, []byte(`{"reminders":[{"time":"18:30","message":"x","recurrence":"","fired_at":"2030-01-15T18:30:00Z"}]}`), 0600)
+	store := FileConfigStore{Path: path}
+	cfg, _ := store.Read()
+	rs := cfg["reminders"].([]any)
+	first := rs[0].(map[string]any)
+	if first["fired_at"] != "2030-01-15T18:30:00Z" {
+		t.Fatalf("fired_at lost in round trip: %#v", first)
+	}
+	// reactivation = deleting the field, the archive UI's core operation
+	if err := store.Write(func(cur map[string]any) error {
+		list := cur["reminders"].([]any)
+		item := list[0].(map[string]any)
+		delete(item, "fired_at")
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	cfg, _ = store.Read()
+	first = cfg["reminders"].([]any)[0].(map[string]any)
+	if _, exists := first["fired_at"]; exists {
+		t.Fatal("reactivation must clear fired_at")
+	}
+}

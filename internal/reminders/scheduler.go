@@ -62,28 +62,55 @@ func AlertText(summary string, start time.Time, leadMinutes int, now time.Time) 
 // wall-clock time (REM-R03). Recurrence "daily" fires every day, "weekly"
 // on the same weekday as first fired, empty means once per run.
 func (s *Scheduler) DueLocal(reminders []LocalReminder) (string, bool) {
+	text, fire, _ := s.DueLocalKeyed(reminders)
+	return text, fire
+}
+
+func (s *Scheduler) dueOne(r LocalReminder) (string, bool) {
 	now := s.now()
-	for _, r := range reminders {
-		hour, minute, ok := parseHHMM(r.Time)
-		if !ok || r.Message == "" {
-			continue
-		}
-		if now.Hour() != hour || now.Minute() != minute {
-			continue
-		}
-		key := "local|" + r.Time + "|" + r.Message + "|" + now.Format("2006-01-02")
-		if r.Recurrence == "weekly" {
-			key += "|week" + fmt.Sprint(weekOfYear(now))
-		} else if r.Recurrence == "" {
-			key = "local-once|" + r.Time + "|" + r.Message
-		}
-		if s.fired[key] {
-			continue
-		}
-		s.fired[key] = true
-		return "Lembrete: " + r.Message, true
+	// REM-R08a: fired one-time reminders never fire again unless reactivated.
+	if r.Recurrence == "" && r.FiredAt != "" {
+		return "", false
 	}
-	return "", false
+	hour, minute, ok := parseHHMM(r.Time)
+	if !ok || r.Message == "" {
+		return "", false
+	}
+	if now.Hour() != hour || now.Minute() != minute {
+		return "", false
+	}
+	key := "local|" + r.Time + "|" + r.Message + "|" + now.Format("2006-01-02")
+	if r.Recurrence == "weekly" {
+		key += "|week" + fmt.Sprint(weekOfYear(now))
+	} else if r.Recurrence == "" {
+		key = "local-once|" + r.Time + "|" + r.Message
+	}
+	if s.fired[key] {
+		return "", false
+	}
+	s.fired[key] = true
+	return "Lembrete: " + r.Message, true
+}
+
+// REM-R08: one-time reminders carry a full lifecycle — fire once, archive,
+// purge after retention.
+// Purgeable reports which indexes are fired one-time reminders older than
+// the retention window (REM-R08c); recurring reminders never purge.
+func Purgeable(reminders []LocalReminder, archiveDays int, now time.Time) []int {
+	var out []int
+	for i, r := range reminders {
+		if r.Recurrence != "" || r.FiredAt == "" {
+			continue
+		}
+		firedAt, err := time.Parse(time.RFC3339, r.FiredAt)
+		if err != nil {
+			continue
+		}
+		if now.Sub(firedAt) >= time.Duration(archiveDays)*24*time.Hour {
+			out = append(out, i)
+		}
+	}
+	return out
 }
 
 // LocalReminder mirrors the config shape without importing config.
@@ -91,6 +118,19 @@ type LocalReminder struct {
 	Time       string
 	Message    string
 	Recurrence string
+	FiredAt    string
+}
+
+// FiredKey identifies the reminder that just fired so the caller can
+// persist its timestamp (REM-R08a). Empty when nothing fired.
+func (s *Scheduler) DueLocalKeyed(reminders []LocalReminder) (string, bool, int) {
+	for i, r := range reminders {
+		text, fire := s.dueOne(r)
+		if fire {
+			return text, true, i
+		}
+	}
+	return "", false, -1
 }
 
 func parseHHMM(v string) (int, int, bool) {

@@ -262,10 +262,42 @@ func run(args []string) error {
 			}
 			local := make([]reminders.LocalReminder, 0, len(c.Reminders))
 			for _, r := range c.Reminders {
-				local = append(local, reminders.LocalReminder{Time: r.Time, Message: r.Message, Recurrence: r.Recurrence})
+				local = append(local, reminders.LocalReminder{Time: r.Time, Message: r.Message, Recurrence: r.Recurrence, FiredAt: r.FiredAt})
 			}
-			if text, fire := scheduler.DueLocal(local); fire {
+			text, fire, idx := scheduler.DueLocalKeyed(local)
+			if fire {
+				// REM-R08a: persist the fired timestamp on one-time reminders.
+				if idx >= 0 && idx < len(c.Reminders) && c.Reminders[idx].Recurrence == "" {
+					c.Reminders[idx].FiredAt = time.Now().Format(time.RFC3339)
+					cfgMu.Lock()
+					cfg = c
+					cfgMu.Unlock()
+					_ = config.Save(configPath, c)
+				}
 				return text
+			}
+			// REM-R08c: auto-purge fired reminders past the retention window.
+			purged := false
+			for _, i := range reminders.Purgeable(local, c.ReminderArchiveDays, time.Now()) {
+				_ = i
+				purged = true
+			}
+			if purged {
+				keep := make([]config.LocalReminder, 0, len(c.Reminders))
+				purgeSet := map[int]bool{}
+				for _, i := range reminders.Purgeable(local, c.ReminderArchiveDays, time.Now()) {
+					purgeSet[i] = true
+				}
+				for i, r := range c.Reminders {
+					if !purgeSet[i] {
+						keep = append(keep, r)
+					}
+				}
+				c.Reminders = keep
+				cfgMu.Lock()
+				cfg = c
+				cfgMu.Unlock()
+				_ = config.Save(configPath, c)
 			}
 			return ""
 		})

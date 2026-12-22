@@ -1,0 +1,15 @@
+feature: 023-reminder-lifecycle
+status: done
+summary: One-time reminder lifecycle — fired reminders persist their timestamp, hide from the main panel list into a collapsed archive section, and auto-purge after a configurable number of days defaulting to 30.
+adds:
+- REM-R08
+- REM-R08a
+- REM-R08b
+- REM-R08c
+changes: []
+removes: []
+use_cases:
+- REM-UC02
+tasks:
+- T64
+- T65

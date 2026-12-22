@@ -31,6 +31,12 @@ rules:
   REM-R05: Unreadable, missing or malformed calendar files degrade non-fatally — other files and local reminders keep working.
   REM-R06: Events in the past at parse time do not alert; only occurrences within the forward horizon of 8 days are scheduled.
   REM-R07: Reminder alerts are suppressed while vigilance is paused, following the same pause semantics as biblical alerts.
+  REM-R08:
+    summary: One-time local reminders have a lifecycle with archive and purge
+    parts:
+      REM-R08a: After a one-time local reminder fires, its fired timestamp is persisted in the configuration entry and it never fires again unless reactivated.
+      REM-R08b: Fired reminders are hidden from the main panel list and shown in a collapsed archive section where they can be reactivated or deleted manually.
+      REM-R08c: Fired reminders are automatically removed from the configuration after a configurable number of days, defaulting to 30; daily and weekly recurring reminders never archive or purge.
 use_cases:
   REM-UC01:
     priority: P1
@@ -43,7 +49,7 @@ use_cases:
   REM-UC02:
     priority: P1
     story: User configures local reminders in the application config
-    rules: [REM-R03, REM-R07]
+    rules: [REM-R03, REM-R07, REM-R08, REM-R08a, REM-R08b, REM-R08c]
     acceptance:
       - "Given a local reminder at 18:30, when the clock reaches 18:30, then the trumpet alert shows the reminder message"
       - "Given vigilance is paused, when a reminder time arrives, then no alert fires"

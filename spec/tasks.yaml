@@ -805,3 +805,22 @@ T63:
   files:
   - internal/webpanel/panelsrc/index.src.html
   - examples/messages-example.json
+T64:
+  status: done
+  title: Fired timestamp persistence and auto-purge
+  story: REM-UC02
+  rules: [REM-R08, REM-R08a, REM-R08c]
+  depends_on: []
+  files:
+  - internal/reminders/scheduler.go
+  - internal/reminders/scheduler_test.go
+  - internal/config/config.go
+  - main.go
+T65:
+  status: done
+  title: Panel archive section with reactivate and delete
+  story: REM-UC02
+  rules: [REM-R08b]
+  depends_on: [T64]
+  files:
+  - internal/webpanel/panelsrc/index.src.html

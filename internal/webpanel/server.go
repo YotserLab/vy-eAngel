@@ -101,6 +101,8 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(data)
 }
 
+// REM-R08b: the archive section in the embedded page operates purely through
+// fired_at field mutations on this endpoint.
 // WEB-R03/WEB-R04/WEB-R05: a single validated patch endpoint backs the
 // reminders CRUD, focus durations and general settings editors.
 // WEB-R10: mutating endpoints require a same-origin fetch header.

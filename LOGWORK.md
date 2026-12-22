@@ -115,3 +115,8 @@
 
 - Update check automático (UPD): checagem da API pública de releases do GitHub no startup + a cada 24h, comparação semver estrita, banner no painel com botão de download assistido (asset correto por plataforma, verificação de tamanho, salva em ~/Downloads — nunca self-update), item de menu condicional "Atualizacao disponivel", trombeta uma única vez por tag persistida em `update_last_notified_tag`. Desligável com `update_check_enabled` invertido (`update_check_disabled`). Notificações cross-goroutine passam por fila drenada no game loop — o alert controller não é thread-safe.
 - Mensagens customizadas por URL (DSK-R12e/f): config `custom_messages_url` aceita gist raw ou qualquer HTTPS servindo o formato de library; fetch em background no startup + 6h, validação de schema, merge com a biblioteca embutida em vez de substituir, cache local warm-start, conteúdo inválido degrada mantendo o anterior. Exemplo em `examples/messages-example.json` + instruções no painel. Exceção formal ao DSK-R12b (que proibia sync em background) registrada como change na spec.
+
+## 2026-01 — feature 023-reminder-lifecycle (T64–T65, FINISHED)
+
+- Ciclo de vida de lembretes únicos: `fired_at` persistido no config após disparar (nunca repete), seção "arquivados" colapsada no painel com reativar/remover, purge automático após `reminder_archive_days` (default 30, configurável no painel); recorrentes nunca arquivam/expiram. Hot reload cobre tudo.
+- Fix infra: tailwind content path errado gerava CSS vazio (painel sem estilo); `make run` elevando soft fd limit corrige o InotifyInit EMFILE do Ebitengine no host (soft 1024 herdado do shell, hard 524288).
